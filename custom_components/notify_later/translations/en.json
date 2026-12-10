@@ -1,0 +1,111 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Notify Later",
+        "description": "Schedule critical notifications to Companion app devices from the Notify Later sidebar page."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Notify Later options",
+        "data": {
+          "history_days": "History (days)",
+          "ios_critical_volume": "iOS critical alert volume"
+        },
+        "data_description": {
+          "history_days": "Sent notifications older than this are deleted.",
+          "ios_critical_volume": "0 to 1. Critical alerts sound even in silent mode and Do Not Disturb. 0 is accepted but silent, and then the push counts against the daily push rate limit."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "in_the_past": {
+      "message": "The time must be in the future."
+    },
+    "too_far": {
+      "message": "The time must be within one year."
+    },
+    "no_devices": {
+      "message": "Select at least one device."
+    },
+    "unknown_device": {
+      "message": "Device {device_id} is not a Companion app device."
+    },
+    "not_found": {
+      "message": "Notification not found."
+    },
+    "not_scheduled": {
+      "message": "Only scheduled notifications can be cancelled."
+    },
+    "not_sent": {
+      "message": "Only sent notifications can be removed from devices."
+    },
+    "device_removed": {
+      "message": "The device no longer exists."
+    },
+    "no_push": {
+      "message": "The device cannot receive push notifications ({service} missing)."
+    },
+    "not_loaded": {
+      "message": "Notify Later is not set up."
+    },
+    "at_or_delay": {
+      "message": "Give either a time or a delay, not both."
+    }
+  },
+  "services": {
+    "schedule": {
+      "name": "Schedule notification",
+      "description": "Schedule a critical notification to Companion app devices.",
+      "fields": {
+        "device_id": {
+          "name": "Devices",
+          "description": "Companion app devices to notify."
+        },
+        "title": {
+          "name": "Title",
+          "description": "Notification title."
+        },
+        "message": {
+          "name": "Message",
+          "description": "Notification text."
+        },
+        "at": {
+          "name": "At",
+          "description": "Date and time (Home Assistant time zone)."
+        },
+        "delay": {
+          "name": "Delay",
+          "description": "Send after this delay instead of at a fixed time."
+        }
+      }
+    },
+    "cancel": {
+      "name": "Cancel notification",
+      "description": "Cancel a scheduled notification before it is sent.",
+      "fields": {
+        "notification_id": {
+          "name": "Notification ID",
+          "description": "ID returned by schedule."
+        }
+      }
+    },
+    "clear": {
+      "name": "Remove from devices",
+      "description": "Remove a sent notification from devices that still show it.",
+      "fields": {
+        "notification_id": {
+          "name": "Notification ID",
+          "description": "ID returned by schedule."
+        }
+      }
+    }
+  }
+}

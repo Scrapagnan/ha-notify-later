@@ -1,0 +1,111 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Notify Later",
+        "description": "Programma notifiche critiche verso i dispositivi Companion app dalla pagina Notify Later nella barra laterale."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Già configurato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni Notify Later",
+        "data": {
+          "history_days": "Storico (giorni)",
+          "ios_critical_volume": "Volume avvisi critici iOS"
+        },
+        "data_description": {
+          "history_days": "Le notifiche inviate più vecchie vengono eliminate.",
+          "ios_critical_volume": "Da 0 a 1. Gli avvisi critici suonano anche in silenzioso e Non disturbare. 0 è accettato ma silenzioso, e la push conta nel limite giornaliero di invio."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "in_the_past": {
+      "message": "L'orario deve essere nel futuro."
+    },
+    "too_far": {
+      "message": "L'orario deve essere entro un anno."
+    },
+    "no_devices": {
+      "message": "Seleziona almeno un dispositivo."
+    },
+    "unknown_device": {
+      "message": "Il dispositivo {device_id} non è un dispositivo Companion app."
+    },
+    "not_found": {
+      "message": "Notifica non trovata."
+    },
+    "not_scheduled": {
+      "message": "Si possono annullare solo le notifiche programmate."
+    },
+    "not_sent": {
+      "message": "Si possono rimuovere dai dispositivi solo le notifiche inviate."
+    },
+    "device_removed": {
+      "message": "Il dispositivo non esiste più."
+    },
+    "no_push": {
+      "message": "Il dispositivo non può ricevere notifiche push ({service} mancante)."
+    },
+    "not_loaded": {
+      "message": "Notify Later non è configurato."
+    },
+    "at_or_delay": {
+      "message": "Indica un orario oppure un ritardo, non entrambi."
+    }
+  },
+  "services": {
+    "schedule": {
+      "name": "Programma notifica",
+      "description": "Programma una notifica critica verso i dispositivi Companion app.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivi",
+          "description": "Dispositivi Companion app da notificare."
+        },
+        "title": {
+          "name": "Oggetto",
+          "description": "Oggetto della notifica."
+        },
+        "message": {
+          "name": "Messaggio",
+          "description": "Testo della notifica."
+        },
+        "at": {
+          "name": "Quando",
+          "description": "Data e ora (fuso orario di Home Assistant)."
+        },
+        "delay": {
+          "name": "Tra",
+          "description": "Invia dopo questo intervallo invece che a un orario."
+        }
+      }
+    },
+    "cancel": {
+      "name": "Annulla notifica",
+      "description": "Annulla una notifica programmata prima dell'invio.",
+      "fields": {
+        "notification_id": {
+          "name": "ID notifica",
+          "description": "ID restituito da schedule."
+        }
+      }
+    },
+    "clear": {
+      "name": "Rimuovi dai dispositivi",
+      "description": "Rimuove una notifica inviata dai dispositivi che la mostrano ancora.",
+      "fields": {
+        "notification_id": {
+          "name": "ID notifica",
+          "description": "ID restituito da schedule."
+        }
+      }
+    }
+  }
+}
