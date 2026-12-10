@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --format=esm --minify --target=es2021 --legal-comments=none --outfile=../custom_components/notify_later/frontend/notify-later.js"
+    "build": "esbuild src/main.js --bundle --format=esm --minify --target=es2021 --legal-comments=eof --outfile=../custom_components/notify_later/frontend/notify-later.js"
   },
   "dependencies": {
     "lit": "^3.3.0"

@@ -280,3 +280,28 @@ var At=Object.defineProperty;var xt=(r,t,e)=>t in r?At(r,t,{enumerable:!0,config
         font-size: 18px;
       }
     `]);for(let[r,t]of[["notify-later-panel",O],["notify-later-ack",R]])customElements.get(r)||customElements.define(r,t);
+/*! Bundled license information:
+
+@lit/reactive-element/css-tag.js:
+  (**
+   * @license
+   * Copyright 2019 Google LLC
+   * SPDX-License-Identifier: BSD-3-Clause
+   *)
+
+@lit/reactive-element/reactive-element.js:
+lit-html/lit-html.js:
+lit-element/lit-element.js:
+  (**
+   * @license
+   * Copyright 2017 Google LLC
+   * SPDX-License-Identifier: BSD-3-Clause
+   *)
+
+lit-html/is-server.js:
+  (**
+   * @license
+   * Copyright 2022 Google LLC
+   * SPDX-License-Identifier: BSD-3-Clause
+   *)
+*/
