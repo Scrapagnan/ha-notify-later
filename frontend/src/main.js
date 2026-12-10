@@ -417,13 +417,16 @@ class NotifyLaterPanel extends LitElement {
         gap: 8px;
         min-height: 40px;
       }
-      .row + .row {
+      fieldset .row + .row {
         margin-top: 8px;
       }
       h2.compose {
         display: flex;
         align-items: center;
         gap: 8px;
+      }
+      h2.compose svg {
+        flex: none;
       }
       .actions {
         display: flex;
