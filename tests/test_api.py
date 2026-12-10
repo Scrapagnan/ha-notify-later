@@ -12,7 +12,7 @@ async def test_panels(hass):
     await setup_integration(hass)
     panels = hass.data["frontend_panels"]
     assert panels["notify-later"].require_admin is True
-    assert panels["notify-later"].sidebar_icon == "mdi:bell-clock"
+    assert panels["notify-later"].sidebar_icon == "mdi:bell-ring"
     assert panels["notify-later-ack"].require_admin is False
     assert panels["notify-later-ack"].sidebar_title is None
 

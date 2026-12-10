@@ -48,6 +48,8 @@ Stato: **approvato** (2026-12-10), con due pannelli. Target: Home Assistant ≥ 
    → **Uso le action legacy**, come previsto dal prompt.
 7. **Il repo privato non è installabile dal Marketplace.** Il Marketplace legge solo repo pubblici (M1, guida catalog). Lo sviluppo da privato va bene; per installarlo, anche "Add from link", serve il repo pubblico.
 
+8. **`mdi:bell-clock` non esiste** (né in MDI 7.4.47 né nel frontend di HA 2026.12.1). Decisione: `mdi:bell-ring`.
+
 ## 3. Architettura
 
 ```

@@ -114,7 +114,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         frontend_url_path=PANEL_URL,
         module_url=module_url,
         sidebar_title="Notify Later",
-        sidebar_icon="mdi:bell-clock",
+        sidebar_icon="mdi:bell-ring",
         require_admin=True,
     )
     # Opened by a tap on the notification, by whichever HA user the phone uses: hidden from the sidebar (no title),
