@@ -111,6 +111,7 @@ To add a language, copy both `en.json` files and translate them, keeping the sam
 ## Development
 
 - Backend tests: `docker build -f Dockerfile.test -t notify-later-test . && docker run --rm -v "$PWD:/app" notify-later-test python -m pytest`
+- Coverage (CI fails below 95%): same image, `python -m pytest --cov=custom_components.notify_later --cov-report=term-missing --cov-fail-under=95`
 - Lint: `ruff check . && ruff format --check .`
 - Frontend: `cd frontend && npm ci && npm run build`. The bundle in `custom_components/notify_later/frontend/` is
   committed, and CI checks that it matches the source.

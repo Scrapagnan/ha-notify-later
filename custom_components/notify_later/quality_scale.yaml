@@ -69,9 +69,7 @@ rules:
   reauthentication-flow:
     status: exempt
     comment: The integration needs no authentication.
-  test-coverage:
-    status: todo
-    comment: Coverage is 94% and not enforced in CI. The rule needs more than 95%.
+  test-coverage: done
 
   # Gold
   devices:
