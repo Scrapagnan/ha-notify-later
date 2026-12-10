@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Notify Later",
-        "description": "Pianifica notifiche critiche verso i dispositivi Companion app dalla pagina Notify Later nella barra laterale."
+        "description": "Programma notifiche critiche verso i dispositivi Companion app dalla pagina Notify Later nella barra laterale."
       }
     },
     "abort": {
@@ -42,7 +42,7 @@
       "message": "Notifica non trovata."
     },
     "not_scheduled": {
-      "message": "Si possono annullare solo le notifiche pianificate."
+      "message": "Si possono annullare solo le notifiche programmate."
     },
     "not_sent": {
       "message": "Si possono rimuovere dai dispositivi solo le notifiche inviate."
@@ -62,8 +62,8 @@
   },
   "services": {
     "schedule": {
-      "name": "Pianifica notifica",
-      "description": "Pianifica una notifica critica verso i dispositivi Companion app.",
+      "name": "Programma notifica",
+      "description": "Programma una notifica critica verso i dispositivi Companion app.",
       "fields": {
         "device_id": {
           "name": "Dispositivi",
@@ -78,7 +78,7 @@
           "description": "Testo della notifica."
         },
         "at": {
-          "name": "Quando",
+          "name": "Alle",
           "description": "Data e ora (fuso orario di Home Assistant)."
         },
         "delay": {
@@ -89,7 +89,7 @@
     },
     "cancel": {
       "name": "Annulla notifica",
-      "description": "Annulla una notifica pianificata prima dell'invio.",
+      "description": "Annulla una notifica programmata prima dell'invio.",
       "fields": {
         "notification_id": {
           "name": "ID notifica",

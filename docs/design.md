@@ -201,7 +201,7 @@ Sono registrati in `async_setup` (D7). Gli errori usano `ServiceValidationError`
 - Static path con l'hash dei file nell'URL, come ha-diet: nessun problema di cache.
 - Sezioni del pannello:
   1. **Componi:** checkbox dispositivi con badge Android/iOS; toggle "tra X" (numero + unità) / "data e ora" (`<input type="datetime-local">` interpretato nel fuso di HA); titolo; messaggio.
-  2. **Pianificate:** azione Annulla.
+  2. **Programmate:** azione Annulla.
   3. **Inviate:** stato per dispositivo e azione "Rimuovi dai dispositivi".
 
 ### Config flow e opzioni

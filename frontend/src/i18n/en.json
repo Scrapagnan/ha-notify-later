@@ -23,13 +23,13 @@
   "inPast": "The time must be in the future.",
   "confirmCancel": "Cancel this notification?",
   "states": {
-    "scheduled": "scheduled",
-    "sent": "sent",
-    "sent_ios": "delivered, status unknown",
-    "opened": "opened",
-    "dismissed": "dismissed",
-    "cleared_remotely": "removed remotely",
-    "failed": "failed"
+    "scheduled": "Scheduled",
+    "sent": "Sent",
+    "sent_ios": "Delivered, status unknown",
+    "opened": "Opened",
+    "dismissed": "Dismissed",
+    "cleared_remotely": "Removed remotely",
+    "failed": "Failed"
   },
   "ackTitle": "Notification",
   "ackFor": "Sent to",
