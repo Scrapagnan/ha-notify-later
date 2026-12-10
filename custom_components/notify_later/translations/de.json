@@ -63,6 +63,30 @@
       "message": "Gib genau eines an: einen Zeitpunkt oder eine Verzögerung."
     }
   },
+  "issues": {
+    "device_removed": {
+      "title": "{device} existiert nicht mehr",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{device} aus geplanten Benachrichtigungen entfernen",
+            "description": "{device} wurde aus Home Assistant entfernt, ist aber noch Empfänger geplanter Benachrichtigungen ({count}). Für dieses Gerät würden sie fehlschlagen.\n\nBestätige, um {device} aus den Empfängern zu entfernen. Benachrichtigungen ohne verbleibende Empfänger werden abgebrochen."
+          }
+        }
+      }
+    },
+    "no_push": {
+      "title": "{device} kann keine Benachrichtigungen empfangen",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "{device} aus geplanten Benachrichtigungen entfernen",
+            "description": "{device} ist Empfänger geplanter Benachrichtigungen ({count}), aber die Aktion {service} fehlt: Die Companion App ist wahrscheinlich abgemeldet oder wurde neu installiert. Öffne die App und melde dich erneut an, um das zu beheben.\n\nOder bestätige, um {device} aus den Empfängern zu entfernen. Benachrichtigungen ohne verbleibende Empfänger werden abgebrochen."
+          }
+        }
+      }
+    }
+  },
   "services": {
     "schedule": {
       "name": "Benachrichtigung planen",

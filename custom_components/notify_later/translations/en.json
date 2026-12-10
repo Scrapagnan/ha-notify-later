@@ -63,6 +63,30 @@
       "message": "Give either a time or a delay, exactly one of the two."
     }
   },
+  "issues": {
+    "device_removed": {
+      "title": "{device} no longer exists",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Remove {device} from scheduled notifications",
+            "description": "{device} has been removed from Home Assistant, but it is still a recipient of scheduled notifications ({count}). They would fail for this device.\n\nSubmit to remove {device} from their recipients. Notifications left with no recipients are cancelled."
+          }
+        }
+      }
+    },
+    "no_push": {
+      "title": "{device} cannot receive notifications",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Remove {device} from scheduled notifications",
+            "description": "{device} is a recipient of scheduled notifications ({count}), but the {service} action is missing: the Companion app is probably logged out or was reinstalled. Open the app and log in again to fix this.\n\nOr submit to remove {device} from their recipients. Notifications left with no recipients are cancelled."
+          }
+        }
+      }
+    }
+  },
   "services": {
     "schedule": {
       "name": "Schedule notification",

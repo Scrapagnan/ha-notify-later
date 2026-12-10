@@ -15,6 +15,8 @@ dedicated page in the sidebar, then follow what happened on each device.
 - Every notification is **critical** and has **no action buttons**.
 - Per-device status: scheduled, sent, opened, dismissed (Android), removed remotely, failed.
 - Cancel a notification before it is sent, or remove a sent one from the devices still showing it.
+- A repair issue (Settings → System → Repairs) warns when scheduled notifications target a device that was removed or
+  cannot receive pushes (Companion app logged out). Its fix removes the device from them.
 - Stored in `.storage/notify_later.data`. Future notifications survive restarts; notifications that came due while
   Home Assistant was down are sent as soon as it starts.
 - Sent notifications are kept for a configurable number of days (default 30), then deleted.
