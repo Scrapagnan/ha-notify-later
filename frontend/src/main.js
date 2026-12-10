@@ -396,16 +396,14 @@ class NotifyLaterPanel extends LitElement {
     const clearable = n.recipients.some((r) => r.state === "sent");
     return html`<article class="item">
       <div class="head">
-        <div>
-          <div class="muted">${fmt(this.hass, pending ? n.scheduled_at : n.sent_at)}</div>
-          <strong>${n.title || n.message}</strong>
-        </div>
+        <div class="muted">${fmt(this.hass, pending ? n.scheduled_at : n.sent_at)}</div>
         ${pending
           ? html`<button @click=${() => this._call("notify_later/cancel", n.id)}>${s.cancel}</button>`
           : clearable
             ? html`<button @click=${() => this._call("notify_later/clear", n.id)}>${s.clear}</button>`
             : nothing}
       </div>
+      <strong>${n.title || n.message}</strong>
       ${n.title ? html`<p class="body">${n.message}</p>` : nothing}
       <ul>
         ${n.recipients.map(
@@ -539,15 +537,14 @@ class NotifyLaterPanel extends LitElement {
       .head {
         display: flex;
         justify-content: space-between;
-        align-items: flex-start;
+        align-items: center;
         gap: 8px;
-        flex-wrap: wrap;
       }
-      .head > div,
+      .head button {
+        flex: none;
+      }
       .recipient {
         min-width: 0;
-      }
-      .recipient {
         display: inline-flex;
         align-items: center;
         gap: 4px;

@@ -140,12 +140,10 @@ var xe=Object.defineProperty;var Ae=(r,e,t)=>e in r?xe(r,e,{enumerable:!0,config
       </main>
     `}_item(e,t){let s=w(this.hass),i=e.recipients.some(n=>n.state==="sent");return d`<article class="item">
       <div class="head">
-        <div>
-          <div class="muted">${be(this.hass,t?e.scheduled_at:e.sent_at)}</div>
-          <strong>${e.title||e.message}</strong>
-        </div>
+        <div class="muted">${be(this.hass,t?e.scheduled_at:e.sent_at)}</div>
         ${t?d`<button @click=${()=>this._call("notify_later/cancel",e.id)}>${s.cancel}</button>`:i?d`<button @click=${()=>this._call("notify_later/clear",e.id)}>${s.clear}</button>`:l}
       </div>
+      <strong>${e.title||e.message}</strong>
       ${e.title?d`<p class="body">${e.message}</p>`:l}
       <ul>
         ${e.recipients.map(n=>d`<li>
@@ -268,15 +266,14 @@ var xe=Object.defineProperty;var Ae=(r,e,t)=>e in r?xe(r,e,{enumerable:!0,config
       .head {
         display: flex;
         justify-content: space-between;
-        align-items: flex-start;
+        align-items: center;
         gap: 8px;
-        flex-wrap: wrap;
       }
-      .head > div,
+      .head button {
+        flex: none;
+      }
       .recipient {
         min-width: 0;
-      }
-      .recipient {
         display: inline-flex;
         align-items: center;
         gap: 4px;
