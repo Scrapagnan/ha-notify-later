@@ -261,6 +261,10 @@ class NotifyLaterPanel extends LitElement {
     }
   }
 
+  _clearError() {
+    this._error = "";
+  }
+
   async _call(type, id) {
     if (type === "notify_later/cancel" && !confirm(t(this.hass).confirmCancel)) return;
     try {
@@ -291,7 +295,7 @@ class NotifyLaterPanel extends LitElement {
         <h1>${s.title}</h1>
       </header>
       <main>
-        <form class="card" @submit=${this._schedule}>
+        <form class="card" @submit=${this._schedule} @input=${this._clearError} @change=${this._clearError}>
           <h2 class="compose">
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d=${PLUS_ICON}></path></svg>
             ${s.compose}
@@ -346,9 +350,9 @@ class NotifyLaterPanel extends LitElement {
           <label class="field"
             >${s.message}<textarea rows="3" maxlength="2000" .value=${this._message} @input=${(e) => (this._message = e.target.value)}></textarea
           ></label>
-          ${this._error ? html`<p class="error" role="alert">${this._error}</p>` : nothing}
           <div class="actions">
-            <button class="primary" type="submit" ?disabled=${this._busy}>${s.schedule}</button>
+            ${this._error ? html`<p class="error" role="alert">${this._error}</p>` : nothing}
+            <button class="primary" type="submit" ?disabled=${this._busy || !!this._error}>${s.schedule}</button>
           </div>
         </form>
 
@@ -430,7 +434,15 @@ class NotifyLaterPanel extends LitElement {
       }
       .actions {
         display: flex;
-        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+      }
+      .actions .error {
+        flex: 1;
+        margin: 0;
+      }
+      .actions button {
+        margin-left: auto;
       }
       .badge {
         font-size: 12px;
