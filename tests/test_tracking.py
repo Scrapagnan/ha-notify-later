@@ -1,10 +1,13 @@
 """Per-device tracking: ack (opened), Android cleared event (dismissed), remote clear."""
 
+import asyncio
 from datetime import timedelta
 
 import pytest
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+from custom_components.notify_later.const import DOMAIN
 
 from .conftest import add_phone, in_minutes, setup_integration
 
@@ -75,3 +78,32 @@ async def test_clear_raises_when_every_device_fails(hass, sent):
     recipients = manager.notifications[nid]["recipients"]
     assert "notify.mobile_app_pixel" in recipients[pixel.id]["error"]
     assert _state(manager, nid, pixel) == "sent"
+
+
+async def test_unload_does_not_wait_for_the_caller_of_clear(hass, sent):
+    """An unload waits for a clear in flight, not for the script that called it and then went on waiting."""
+    manager, nid, *_ = sent
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    release, resume = asyncio.Event(), asyncio.Event()
+
+    async def _slow(_call) -> None:
+        await release.wait()
+
+    hass.services.async_register("notify", "mobile_app_pixel", _slow)
+
+    async def _script() -> None:
+        await manager.async_clear(nid)
+        await resume.wait()
+
+    script = hass.async_create_task(_script())
+    for _ in range(5):
+        await asyncio.sleep(0)
+    unload = hass.async_create_task(hass.config_entries.async_unload(entry.entry_id))
+    for _ in range(5):
+        await asyncio.sleep(0)
+    release.set()
+    for _ in range(20):
+        await asyncio.sleep(0)
+    assert unload.done() and unload.result()
+    resume.set()
+    await script

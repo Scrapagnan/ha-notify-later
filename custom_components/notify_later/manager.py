@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import logging
 import secrets
 import uuid
-from collections.abc import Iterator
+from collections.abc import Coroutine
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -94,6 +93,7 @@ class Manager:
         self._timers: dict[str, CALLBACK_TYPE] = {}
         # Sends and clears awaiting notify actions: async_stop lets them record their results before the last save.
         self._busy: set[asyncio.Task] = set()
+        self._stopped = False
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
@@ -119,26 +119,25 @@ class Manager:
         if self._busy:
             # ponytail: bounded wait, a notify action hung past it finishes on its own and its result is not saved.
             await asyncio.wait(self._busy, timeout=STOP_TIMEOUT)
-        # The final write also drops a delayed save still pending, so this store never writes after the next one loads.
+        # From here on this store stays quiet: the next manager owns the file. The final write also drops a delayed
+        # save still pending.
+        self._stopped = True
         await self._store.async_save(self._data())
 
-    @contextlib.contextmanager
-    def _in_flight(self) -> Iterator[None]:
-        """Mark the running task busy until it is done, _changed() included."""
-        task = asyncio.current_task()
-        assert task is not None
+    async def _tracked[T](self, coro: Coroutine[Any, Any, T]) -> T:
+        """Run in a task of its own, which async_stop can wait for apart from whatever task awaits this one."""
+        task = self.hass.async_create_task(coro, eager_start=True)
         self._busy.add(task)
-        try:
-            yield
-        finally:
-            self._busy.discard(task)
+        task.add_done_callback(self._busy.discard)
+        return await task
 
     def _data(self) -> dict[str, Any]:
         return {"notifications": self.notifications}
 
     @callback
     def _changed(self) -> None:
-        self._store.async_delay_save(self._data, 1)
+        if not self._stopped:
+            self._store.async_delay_save(self._data, 1)
         async_dispatcher_send(self.hass, SIGNAL_CHANGED, self)
 
     @callback
@@ -211,8 +210,7 @@ class Manager:
         self._changed()
 
     async def async_send(self, nid: str) -> None:
-        with self._in_flight():
-            await self._async_send(nid)
+        await self._tracked(self._async_send(nid))
 
     async def _async_send(self, nid: str) -> None:
         n = self.notifications.get(nid)
@@ -243,8 +241,7 @@ class Manager:
 
     async def async_clear(self, nid: str) -> int:
         """Ask every device still showing the notification to remove it. Returns how many requests went out."""
-        with self._in_flight():
-            return await self._async_clear(nid)
+        return await self._tracked(self._async_clear(nid))
 
     async def _async_clear(self, nid: str) -> int:
         n = self._get(nid)

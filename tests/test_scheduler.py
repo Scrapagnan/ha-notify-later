@@ -175,6 +175,19 @@ async def test_unload_waits_for_send_in_flight(hass, hass_storage, freezer):
     assert saved["recipients"][phone.id]["state"] == "sent"
 
 
+async def test_stopped_manager_never_saves_again(hass, hass_storage, freezer):
+    """A send that outlives the unload wait must not overwrite the file the next manager owns."""
+    entry = await setup_integration(hass)
+    manager = entry.runtime_data
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    saved = hass_storage[STORAGE_KEY]
+    manager._changed()  # what a late send does when it finally returns
+    freezer.tick(timedelta(seconds=5))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass_storage[STORAGE_KEY] is saved
+
+
 async def test_history_purged(hass, freezer):
     phone, _ = add_phone(hass, "Pixel")
     manager = (await setup_integration(hass, {"history_days": 2})).runtime_data
