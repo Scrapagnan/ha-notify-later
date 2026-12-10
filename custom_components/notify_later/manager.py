@@ -9,6 +9,7 @@ import uuid
 from datetime import datetime, timedelta
 from typing import Any
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -20,6 +21,15 @@ from .const import DOMAIN, MAX_DELAY_DAYS, SIGNAL_CHANGED, STORAGE_KEY, STORAGE_
 from .devices import Device, get_device
 
 _LOGGER = logging.getLogger(__name__)
+
+type NotifyLaterConfigEntry = ConfigEntry[Manager]
+
+
+def loaded_manager(hass: HomeAssistant) -> Manager | None:
+    """The manager of the loaded entry (single instance), or None when no entry is loaded."""
+    entries: list[NotifyLaterConfigEntry] = hass.config_entries.async_loaded_entries(DOMAIN)
+    return entries[0].runtime_data if entries else None
+
 
 # Per-device states. The last four are final: nothing moves a device out of them.
 SCHEDULED, SENT, OPENED, DISMISSED, CLEARED, FAILED = (

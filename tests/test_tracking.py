@@ -6,8 +6,6 @@ import pytest
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.notify_later.const import DOMAIN
-
 from .conftest import add_phone, in_minutes, setup_integration
 
 
@@ -15,8 +13,7 @@ from .conftest import add_phone, in_minutes, setup_integration
 async def sent(hass, freezer):
     pixel, pixel_calls = add_phone(hass, "Pixel")
     iphone, iphone_calls = add_phone(hass, "iPhone", apple=True)
-    await setup_integration(hass)
-    manager = hass.data[DOMAIN]
+    manager = (await setup_integration(hass)).runtime_data
     nid = manager.schedule([pixel.id, iphone.id], "T", "M", in_minutes(1))
     freezer.tick(timedelta(minutes=2))
     async_fire_time_changed(hass)

@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 
+import pytest
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
@@ -20,8 +21,7 @@ async def _advance(hass, freezer, minutes):
 async def test_sends_at_time_with_platform_payloads(hass, freezer):
     pixel, pixel_calls = add_phone(hass, "Pixel")
     iphone, iphone_calls = add_phone(hass, "iPhone", apple=True)
-    await setup_integration(hass, {"ios_critical_volume": 0.4})
-    manager = hass.data[DOMAIN]
+    manager = (await setup_integration(hass, {"ios_critical_volume": 0.4})).runtime_data
     nid = manager.schedule([pixel.id, iphone.id], "Hi", "Body", in_minutes(10))
 
     await _advance(hass, freezer, 9)
@@ -59,8 +59,7 @@ async def test_send_failures_mark_failed_without_crash(hass, freezer):
         raise HomeAssistantError("relay said no")
 
     hass.services.async_register("notify", "mobile_app_broken", _raise)
-    await setup_integration(hass)
-    manager = hass.data[DOMAIN]
+    manager = (await setup_integration(hass)).runtime_data
     nid = manager.schedule([ok.id, nopush.id, broken.id], "", "x", in_minutes(1))
     await _advance(hass, freezer, 2)
 
@@ -72,8 +71,7 @@ async def test_send_failures_mark_failed_without_crash(hass, freezer):
 
 async def test_validation(hass):
     phone, _ = add_phone(hass, "Pixel")
-    await setup_integration(hass)
-    manager = hass.data[DOMAIN]
+    manager = (await setup_integration(hass)).runtime_data
     for args in (
         ([phone.id], dt_util.utcnow() - timedelta(seconds=1)),
         ([phone.id], dt_util.utcnow() + timedelta(days=400)),
@@ -90,8 +88,7 @@ async def test_validation(hass):
 
 async def test_cancel(hass, freezer):
     phone, calls = add_phone(hass, "Pixel")
-    await setup_integration(hass)
-    manager = hass.data[DOMAIN]
+    manager = (await setup_integration(hass)).runtime_data
     nid = manager.schedule([phone.id], "", "x", in_minutes(5))
     manager.cancel(nid)
     await _advance(hass, freezer, 10)
@@ -142,18 +139,20 @@ async def test_recovery_after_restart(hass, hass_storage, freezer):
 async def test_persisted_and_reloaded(hass, hass_storage):
     phone, _ = add_phone(hass, "Pixel")
     entry = await setup_integration(hass)
-    nid = hass.data[DOMAIN].schedule([phone.id], "T", "x", in_minutes(30))
+    nid = entry.runtime_data.schedule([phone.id], "T", "x", in_minutes(30))
     assert await hass.config_entries.async_unload(entry.entry_id)
+    with pytest.raises(ServiceValidationError) as err:
+        await hass.services.async_call(DOMAIN, "cancel", {"notification_id": nid}, blocking=True)
+    assert err.value.translation_key == "not_loaded"
     assert hass_storage[STORAGE_KEY]["data"]["notifications"][nid]["status"] == "scheduled"
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert hass.data[DOMAIN].notifications[nid]["title"] == "T"
+    assert entry.runtime_data.notifications[nid]["title"] == "T"
 
 
 async def test_history_purged(hass, freezer):
     phone, _ = add_phone(hass, "Pixel")
-    await setup_integration(hass, {"history_days": 2})
-    manager = hass.data[DOMAIN]
+    manager = (await setup_integration(hass, {"history_days": 2})).runtime_data
     nid = manager.schedule([phone.id], "", "x", in_minutes(1))
     await _advance(hass, freezer, 2)
     await _advance(hass, freezer, 60 * 24)
