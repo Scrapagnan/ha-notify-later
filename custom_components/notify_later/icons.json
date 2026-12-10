@@ -1,0 +1,7 @@
+{
+  "services": {
+    "schedule": { "service": "mdi:bell-plus" },
+    "cancel": { "service": "mdi:bell-cancel" },
+    "clear": { "service": "mdi:bell-remove" }
+  }
+}
