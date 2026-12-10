@@ -1,0 +1,14 @@
+{
+  "name": "notify-later-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=esm --minify --target=es2021 --legal-comments=none --outfile=../custom_components/notify_later/frontend/notify-later.js"
+  },
+  "dependencies": {
+    "lit": "^3.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
