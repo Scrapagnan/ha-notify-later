@@ -78,7 +78,7 @@
           "description": "Text der Benachrichtigung."
         },
         "at": {
-          "name": "Am",
+          "name": "Zeitpunkt",
           "description": "Datum und Uhrzeit (Zeitzone von Home Assistant)."
         },
         "delay": {

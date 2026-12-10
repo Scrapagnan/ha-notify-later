@@ -247,8 +247,7 @@ class NotifyLaterPanel extends LitElement {
     }
   }
 
-  _stateLabel(r) {
-    const states = t(this.hass).states;
+  _stateLabel(r, states) {
     if (r.state === "sent" && r.platform === "ios") return states.sent_ios;
     return states[r.state] || r.state;
   }
@@ -378,7 +377,7 @@ class NotifyLaterPanel extends LitElement {
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d=${PHONE_ICON}></path></svg>
               ${r.name}
             </span>
-            <span class="state ${r.state}" title=${r.error || ""}>${this._stateLabel(r)}</span>
+            <span class="state ${r.state}" title=${r.error || ""}>${this._stateLabel(r, s.states)}</span>
             ${r.error ? html`<div class="muted">${r.error}</div>` : nothing}
           </li>`,
         )}
