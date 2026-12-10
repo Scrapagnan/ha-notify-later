@@ -6,6 +6,7 @@ const STRINGS = {
     title: "Notify Later",
     compose: "New notification",
     recipients: "Recipients",
+    all: "All",
     noDevices: "No Companion app device found.",
     noPush: "cannot receive push",
     when: "When",
@@ -47,6 +48,7 @@ const STRINGS = {
     title: "Notify Later",
     compose: "Nuova notifica",
     recipients: "Destinatari",
+    all: "Tutti",
     noDevices: "Nessun dispositivo Companion app trovato.",
     noPush: "non può ricevere push",
     when: "Quando",
@@ -215,7 +217,7 @@ class NotifyLaterPanel extends LitElement {
       (state) => {
         this._devices = state.devices;
         this._items = state.notifications;
-        const ids = new Set(state.devices.map((d) => d.id));
+        const ids = new Set(state.devices.filter((d) => d.push).map((d) => d.id));
         this._sel = new Set([...this._sel].filter((id) => ids.has(id)));
       },
       { type: "notify_later/subscribe" },
@@ -227,6 +229,10 @@ class NotifyLaterPanel extends LitElement {
     const sel = new Set(this._sel);
     on ? sel.add(id) : sel.delete(id);
     this._sel = sel;
+  }
+
+  _toggleAll(on) {
+    this._sel = new Set(on ? this._devices.filter((d) => d.push).map((d) => d.id) : []);
   }
 
   async _schedule(e) {
@@ -286,6 +292,9 @@ class NotifyLaterPanel extends LitElement {
     const scheduled = this._items.filter((n) => n.status === "scheduled");
     const sent = this._items.filter((n) => n.status === "sent");
     const error = this._error || (this._sel.size ? "" : s.pickDevice);
+    const pushable = this._devices.filter((d) => d.push);
+    const picked = pushable.filter((d) => this._sel.has(d.id)).length;
+    const all = picked === pushable.length;
     return html`
       <header>
         ${this.narrow
@@ -303,6 +312,17 @@ class NotifyLaterPanel extends LitElement {
           </h2>
           <fieldset>
             <legend>${s.recipients}</legend>
+            ${pushable.length > 1
+              ? html`<label class="device all">
+                  <input
+                    type="checkbox"
+                    .checked=${all}
+                    .indeterminate=${picked > 0 && !all}
+                    @change=${() => this._toggleAll(!all)}
+                  />
+                  <span>${s.all}</span>
+                </label>`
+              : nothing}
             ${this._devices.length
               ? this._devices.map(
                   (d) => html`<label class="device">
@@ -421,6 +441,10 @@ class NotifyLaterPanel extends LitElement {
         flex-wrap: wrap;
         gap: 8px;
         min-height: 40px;
+      }
+      .device.all {
+        border-bottom: 1px solid var(--divider-color);
+        margin-bottom: 4px;
       }
       fieldset .row + .row {
         margin-top: 8px;
