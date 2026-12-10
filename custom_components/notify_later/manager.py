@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import secrets
 import uuid
+from collections.abc import Iterator
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -21,6 +23,7 @@ from .const import DOMAIN, MAX_DELAY_DAYS, SIGNAL_CHANGED, STORAGE_KEY, STORAGE_
 from .devices import Device, get_device
 
 _LOGGER = logging.getLogger(__name__)
+STOP_TIMEOUT = 30  # seconds an unload waits for sends in flight
 
 type NotifyLaterConfigEntry = ConfigEntry[Manager]
 
@@ -89,6 +92,8 @@ class Manager:
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
         self.notifications: dict[str, dict] = {}
         self._timers: dict[str, CALLBACK_TYPE] = {}
+        # Sends and clears awaiting notify actions: async_stop lets them record their results before the last save.
+        self._busy: set[asyncio.Task] = set()
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
@@ -111,7 +116,22 @@ class Manager:
         for unsub in self._timers.values():
             unsub()
         self._timers.clear()
+        if self._busy:
+            # ponytail: bounded wait, a notify action hung past it finishes on its own and its result is not saved.
+            await asyncio.wait(self._busy, timeout=STOP_TIMEOUT)
+        # The final write also drops a delayed save still pending, so this store never writes after the next one loads.
         await self._store.async_save(self._data())
+
+    @contextlib.contextmanager
+    def _in_flight(self) -> Iterator[None]:
+        """Mark the running task busy until it is done, _changed() included."""
+        task = asyncio.current_task()
+        assert task is not None
+        self._busy.add(task)
+        try:
+            yield
+        finally:
+            self._busy.discard(task)
 
     def _data(self) -> dict[str, Any]:
         return {"notifications": self.notifications}
@@ -191,6 +211,10 @@ class Manager:
         self._changed()
 
     async def async_send(self, nid: str) -> None:
+        with self._in_flight():
+            await self._async_send(nid)
+
+    async def _async_send(self, nid: str) -> None:
         n = self.notifications.get(nid)
         if n is None or n["status"] != SCHEDULED:
             return
@@ -219,6 +243,10 @@ class Manager:
 
     async def async_clear(self, nid: str) -> int:
         """Ask every device still showing the notification to remove it. Returns how many requests went out."""
+        with self._in_flight():
+            return await self._async_clear(nid)
+
+    async def _async_clear(self, nid: str) -> int:
         n = self._get(nid)
         if n["status"] != SENT:
             raise _err("not_sent")

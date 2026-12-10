@@ -1,5 +1,6 @@
 """Scheduling, sending, per-platform payloads, cancel, persistence and recovery at startup."""
 
+import asyncio
 from datetime import timedelta
 
 import pytest
@@ -148,6 +149,30 @@ async def test_persisted_and_reloaded(hass, hass_storage):
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.runtime_data.notifications[nid]["title"] == "T"
+
+
+async def test_unload_waits_for_send_in_flight(hass, hass_storage, freezer):
+    """An unload during a send saves the send's result, not the half-done state."""
+    phone, _ = add_phone(hass, "Pixel", push=False)
+    release = asyncio.Event()
+
+    async def _slow(_call) -> None:
+        await release.wait()
+
+    hass.services.async_register("notify", "mobile_app_pixel", _slow)
+    entry = await setup_integration(hass)
+    nid = entry.runtime_data.schedule([phone.id], "T", "x", in_minutes(1))
+    freezer.tick(timedelta(minutes=2))
+    async_fire_time_changed(hass)
+    for _ in range(5):
+        await asyncio.sleep(0)  # the send reaches the notify action and waits there
+
+    unload = hass.async_create_task(hass.config_entries.async_unload(entry.entry_id))
+    await asyncio.sleep(0)
+    release.set()
+    assert await unload
+    saved = hass_storage[STORAGE_KEY]["data"]["notifications"][nid]
+    assert saved["recipients"][phone.id]["state"] == "sent"
 
 
 async def test_history_purged(hass, freezer):
