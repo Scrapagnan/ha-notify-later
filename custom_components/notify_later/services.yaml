@@ -1,0 +1,35 @@
+schedule:
+  fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          multiple: true
+          integration: mobile_app
+    title:
+      selector:
+        text:
+    message:
+      required: true
+      selector:
+        text:
+          multiline: true
+    at:
+      selector:
+        datetime:
+    delay:
+      selector:
+        duration:
+          enable_day: true
+cancel:
+  fields:
+    notification_id:
+      required: true
+      selector:
+        text:
+clear:
+  fields:
+    notification_id:
+      required: true
+      selector:
+        text:
