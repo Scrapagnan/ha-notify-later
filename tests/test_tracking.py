@@ -91,7 +91,12 @@ async def test_clear_skips_removed_device(hass, sent):
 
 async def test_cleared_event_from_unknown_registration_is_ignored(hass, sent):
     manager, nid, pixel, *_ = sent
-    for data in ({"tag": f"notify_later_{nid}", "device_id": "reg-unknown"}, {"tag": f"notify_later_{nid}"}):
+    add_phone(hass, "Tablet")  # known registration, not a recipient
+    for data in (
+        {"tag": f"notify_later_{nid}", "device_id": "reg-unknown"},
+        {"tag": f"notify_later_{nid}"},
+        {"tag": f"notify_later_{nid}", "device_id": "reg-tablet"},
+    ):
         hass.bus.async_fire("mobile_app_notification_cleared", data)
     await hass.async_block_till_done()
     assert _state(manager, nid, pixel) == "sent"

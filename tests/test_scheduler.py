@@ -98,7 +98,7 @@ async def test_cancel(hass, freezer):
 
 
 async def test_cancel_errors(hass, freezer):
-    phone, _ = add_phone(hass, "Pixel")
+    phone, calls = add_phone(hass, "Pixel")
     manager = (await setup_integration(hass)).runtime_data
     with pytest.raises(ServiceValidationError) as exc:
         manager.cancel("0" * 12)
@@ -110,6 +110,7 @@ async def test_cancel_errors(hass, freezer):
     assert exc.value.translation_key == "not_scheduled"
     await manager.async_send(nid)  # already sent: a second send does nothing
     await manager.async_send("0" * 12)
+    assert len(calls) == 1
 
 
 async def test_device_removed_before_send(hass, freezer):
