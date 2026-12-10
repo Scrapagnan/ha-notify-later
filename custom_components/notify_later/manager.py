@@ -119,7 +119,7 @@ class Manager:
     @callback
     def _changed(self) -> None:
         self._store.async_delay_save(self._data, 1)
-        async_dispatcher_send(self.hass, SIGNAL_CHANGED)
+        async_dispatcher_send(self.hass, SIGNAL_CHANGED, self)
 
     @callback
     def _arm(self, n: dict) -> None:

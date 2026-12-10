@@ -79,10 +79,11 @@ def ws_subscribe(hass, connection, msg) -> None:
         return
 
     @callback
-    def _send() -> None:
-        # The entry may have been unloaded and reloaded: always read the current manager.
-        if current := loaded_manager(hass):
-            connection.send_message(websocket_api.event_message(msg["id"], _state(hass, current)))
+    def _send(changed: Manager) -> None:
+        # Prefer the loaded entry's manager: a stopped one may still finish a send after a reload. While the entry
+        # sets up there is no loaded manager yet, and the one that changed is the new one.
+        current = loaded_manager(hass) or changed
+        connection.send_message(websocket_api.event_message(msg["id"], _state(hass, current)))
 
     connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_CHANGED, _send)
     connection.send_result(msg["id"])

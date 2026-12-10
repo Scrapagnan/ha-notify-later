@@ -1,7 +1,10 @@
 """Websocket API, services, panels and flows."""
 
+from datetime import timedelta
+
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import device_registry as dr
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.notify_later.const import DOMAIN
 
@@ -96,6 +99,27 @@ async def test_subscribe_follows_device_registry(hass, hass_ws_client):
     await hass.async_block_till_done()
     while names != ["Tablet"]:
         names = [d["name"] for d in (await ws.receive_json())["event"]["devices"]]
+
+
+async def test_subscription_survives_reload(hass, hass_ws_client, freezer):
+    """A reload purges old history while the entry is still setting up: the open subscription still hears it."""
+    phone, _ = add_phone(hass, "Pixel")
+    entry = await setup_integration(hass)
+    nid = entry.runtime_data.schedule([phone.id], "T", "x", in_minutes(1))
+    freezer.tick(timedelta(minutes=2))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 1, "type": "notify_later/subscribe"})
+    assert (await ws.receive_json())["success"]
+    assert [n["id"] for n in (await ws.receive_json())["event"]["notifications"]] == [nid]
+
+    freezer.tick(timedelta(days=3))
+    hass.config_entries.async_update_entry(entry, options={"history_days": 2})
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert (await ws.receive_json())["event"]["notifications"] == []
 
 
 async def test_services(hass):

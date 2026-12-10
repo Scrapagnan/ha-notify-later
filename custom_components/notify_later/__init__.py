@@ -129,7 +129,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: NotifyLaterConfigEntry) 
 
     @callback
     def _devices_changed(_event: Event | None = None) -> None:
-        async_dispatcher_send(hass, SIGNAL_CHANGED)
+        async_dispatcher_send(hass, SIGNAL_CHANGED, manager)
 
     @callback
     def _is_mobile_app_device(event_data) -> bool:
