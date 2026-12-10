@@ -81,7 +81,7 @@
         "step": {
           "confirm": {
             "title": "Remove {device} from scheduled notifications",
-            "description": "{device} is a recipient of scheduled notifications ({count}), but the {service} action is missing: the Companion app is probably logged out or was reinstalled. Open the app and log in again to fix this.\n\nOr submit to remove {device} from their recipients. Notifications left with no recipients are cancelled."
+            "description": "{device} is a recipient of scheduled notifications ({count}), but the {service} action is missing: the Companion app may be logged out or reinstalled, or its mobile_app integration disabled. Log in again in the app, or enable the integration, to fix this.\n\nOr submit to remove {device} from their recipients. Notifications left with no recipients are cancelled."
           }
         }
       }

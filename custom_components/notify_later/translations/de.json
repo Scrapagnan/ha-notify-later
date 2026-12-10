@@ -81,7 +81,7 @@
         "step": {
           "confirm": {
             "title": "{device} aus geplanten Benachrichtigungen entfernen",
-            "description": "{device} ist Empfänger geplanter Benachrichtigungen ({count}), aber die Aktion {service} fehlt: Die Companion App ist wahrscheinlich abgemeldet oder wurde neu installiert. Öffne die App und melde dich erneut an, um das zu beheben.\n\nOder bestätige, um {device} aus den Empfängern zu entfernen. Benachrichtigungen ohne verbleibende Empfänger werden abgebrochen."
+            "description": "{device} ist Empfänger geplanter Benachrichtigungen ({count}), aber die Aktion {service} fehlt: Die Companion App ist möglicherweise abgemeldet oder neu installiert, oder ihre mobile_app-Integration ist deaktiviert. Melde dich in der App erneut an oder aktiviere die Integration, um das zu beheben.\n\nOder bestätige, um {device} aus den Empfängern zu entfernen. Benachrichtigungen ohne verbleibende Empfänger werden abgebrochen."
           }
         }
       }

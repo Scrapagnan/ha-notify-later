@@ -85,3 +85,18 @@ async def test_waits_for_start_and_clears_on_unload(hass):
 
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert not _issues(hass)
+
+
+async def test_fix_flow_keeps_a_device_that_came_back(hass):
+    assert await async_setup_component(hass, "repairs", {})
+    ghost, _ = add_phone(hass, "Ghost", push=False)
+    manager = (await setup_integration(hass)).runtime_data
+    nid = manager.schedule([ghost.id], "T", "M", in_minutes(5))
+
+    flows = repairs_flow_manager(hass)
+    result = await flows.async_init(DOMAIN, data={"issue_id": f"unreachable_{ghost.id}"})
+    async_mock_service(hass, "notify", "mobile_app_ghost")  # the app logs in while the dialog is open
+    await hass.async_block_till_done()
+    result = await flows.async_configure(result["flow_id"], {})
+    assert result["type"] == "create_entry"
+    assert list(manager.notifications[nid]["recipients"]) == [ghost.id]

@@ -81,7 +81,7 @@
         "step": {
           "confirm": {
             "title": "Rimuovi {device} dalle notifiche programmate",
-            "description": "{device} è destinatario di notifiche programmate ({count}), ma l'azione {service} non esiste: probabilmente l'app Companion è disconnessa o è stata reinstallata. Apri l'app e accedi di nuovo per risolvere.\n\nOppure conferma per rimuovere {device} dai destinatari. Le notifiche rimaste senza destinatari vengono annullate."
+            "description": "{device} è destinatario di notifiche programmate ({count}), ma l'azione {service} non esiste: l'app Companion potrebbe essere disconnessa o reinstallata, oppure la sua integrazione mobile_app disattivata. Accedi di nuovo nell'app, o attiva l'integrazione, per risolvere.\n\nOppure conferma per rimuovere {device} dai destinatari. Le notifiche rimaste senza destinatari vengono annullate."
           }
         }
       }

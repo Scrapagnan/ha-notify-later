@@ -321,12 +321,16 @@ class Manager:
     @callback
     def drop_device(self, device_id: str) -> None:
         """Remove a device from every scheduled notification; cancel those left with no recipients."""
+        changed = False
         for nid, n in list(self.notifications.items()):
             if n["status"] == SCHEDULED and n["recipients"].pop(device_id, None) is not None:
-                if n["recipients"]:
-                    self._changed()
-                else:
-                    self.cancel(nid)
+                changed = True
+                if not n["recipients"]:
+                    if unsub := self._timers.pop(nid, None):
+                        unsub()
+                    del self.notifications[nid]
+        if changed:
+            self._changed()
 
     @callback
     def sync_issues(self) -> None:
