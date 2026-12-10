@@ -2,9 +2,11 @@
 
 from datetime import timedelta
 
+import pytest
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.notify_later.const import DOMAIN
 
@@ -145,15 +147,93 @@ async def test_config_and_options_flow(hass):
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     entry = hass.config_entries.async_entries(DOMAIN)[0]
+    before = entry.runtime_data
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "init"
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"history_days": 7, "ios_critical_volume": 0}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.options == {"history_days": 7, "ios_critical_volume": 0.0}
+    assert entry.runtime_data is not before  # reloaded with the new options
     assert entry.runtime_data.ios_volume == 0.0 and entry.runtime_data.history_days == 7
 
     again = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
-    assert again["type"] is FlowResultType.ABORT
+    assert again["type"] is FlowResultType.ABORT and again["reason"] == "single_instance_allowed"
+
+
+async def test_ws_error_paths(hass, hass_ws_client, freezer):
+    phone, _ = add_phone(hass, "Pixel")
+    entry = await setup_integration(hass)
+    manager = entry.runtime_data
+    nid = manager.schedule([phone.id], "", "x", in_minutes(5))
+    ws = await hass_ws_client(hass)
+
+    await ws.send_json(
+        {"id": 1, "type": "notify_later/schedule", "device_ids": [phone.id], "message": "x", "at": "not a date"}
+    )
+    assert (await ws.receive_json())["error"]["code"] == "invalid_format"
+
+    await ws.send_json({"id": 2, "type": "notify_later/clear", "notification_id": nid})
+    assert (await ws.receive_json())["error"]["code"] == "not_sent"
+
+    freezer.tick(timedelta(minutes=6))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    await ws.send_json({"id": 3, "type": "notify_later/cancel", "notification_id": nid})
+    assert (await ws.receive_json())["error"]["code"] == "not_scheduled"
+
+    await ws.send_json({"id": 4, "type": "notify_later/clear", "notification_id": nid})
+    res = await ws.receive_json()
+    assert res["success"] and res["result"] == {"requested": 1}
+
+    await ws.send_json({"id": 5, "type": "notify_later/cancel", "notification_id": "0" * 12})
+    assert (await ws.receive_json())["error"]["code"] == "not_found"
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    key = manager.notifications[nid]["recipients"][phone.id]["key"]
+    for i, msg in enumerate(
+        (
+            {"type": "notify_later/subscribe"},
+            {"type": "notify_later/schedule", "device_ids": [phone.id], "message": "x", "delay": 60},
+            {"type": "notify_later/cancel", "notification_id": nid},
+            {"type": "notify_later/clear", "notification_id": nid},
+            {"type": "notify_later/ack", "notification_id": nid, "key": key},
+        ),
+        start=10,
+    ):
+        await ws.send_json({"id": i, **msg})
+        assert (await ws.receive_json())["error"]["code"] == "not_loaded", msg
+
+
+async def test_service_errors_and_clear(hass, freezer):
+    phone, calls = add_phone(hass, "Pixel")
+    entry = await setup_integration(hass)
+    with pytest.raises(ServiceValidationError) as exc:
+        await hass.services.async_call(DOMAIN, "schedule", {"device_id": phone.id, "message": "x"}, blocking=True)
+    assert exc.value.translation_key == "at_or_delay"
+
+    nid = entry.runtime_data.schedule([phone.id], "", "x", in_minutes(1))
+    freezer.tick(timedelta(minutes=2))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    res = await hass.services.async_call(DOMAIN, "clear", {"notification_id": nid}, blocking=True, return_response=True)
+    assert res == {"requested": 1} and calls[-1].data["message"] == "clear_notification"
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    with pytest.raises(ServiceValidationError) as exc:
+        await hass.services.async_call(DOMAIN, "cancel", {"notification_id": nid}, blocking=True)
+    assert exc.value.translation_key == "not_loaded"
+
+
+async def test_device_of_another_integration_is_not_a_phone(hass):
+    other = MockConfigEntry(domain="other")
+    other.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(config_entry_id=other.entry_id, identifiers={("other", "x")})
+    manager = (await setup_integration(hass)).runtime_data
+    with pytest.raises(ServiceValidationError) as exc:
+        manager.schedule([device.id], "", "x", in_minutes(5))
+    assert exc.value.translation_key == "unknown_device"

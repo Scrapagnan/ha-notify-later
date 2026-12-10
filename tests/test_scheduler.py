@@ -5,6 +5,7 @@ from datetime import timedelta
 
 import pytest
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
@@ -94,6 +95,32 @@ async def test_cancel(hass, freezer):
     manager.cancel(nid)
     await _advance(hass, freezer, 10)
     assert not calls and nid not in manager.notifications
+
+
+async def test_cancel_errors(hass, freezer):
+    phone, calls = add_phone(hass, "Pixel")
+    manager = (await setup_integration(hass)).runtime_data
+    with pytest.raises(ServiceValidationError) as exc:
+        manager.cancel("0" * 12)
+    assert exc.value.translation_key == "not_found"
+    nid = manager.schedule([phone.id], "", "x", in_minutes(1))
+    await _advance(hass, freezer, 2)
+    with pytest.raises(ServiceValidationError) as exc:
+        manager.cancel(nid)
+    assert exc.value.translation_key == "not_scheduled"
+    await manager.async_send(nid)  # already sent: a second send does nothing
+    await manager.async_send("0" * 12)
+    assert len(calls) == 1
+
+
+async def test_device_removed_before_send(hass, freezer):
+    phone, calls = add_phone(hass, "Pixel")
+    manager = (await setup_integration(hass)).runtime_data
+    nid = manager.schedule([phone.id], "", "x", in_minutes(1))
+    dr.async_get(hass).async_remove_device(phone.id)
+    await _advance(hass, freezer, 2)
+    r = manager.notifications[nid]["recipients"][phone.id]
+    assert not calls and r["state"] == "failed" and r["error"]
 
 
 async def test_recovery_after_restart(hass, hass_storage, freezer):

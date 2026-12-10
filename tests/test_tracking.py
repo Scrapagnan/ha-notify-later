@@ -5,6 +5,7 @@ from datetime import timedelta
 
 import pytest
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.notify_later.const import DOMAIN
@@ -77,6 +78,27 @@ async def test_clear_raises_when_every_device_fails(hass, sent):
     assert exc.value.translation_key == "clear_failed"
     recipients = manager.notifications[nid]["recipients"]
     assert "notify.mobile_app_pixel" in recipients[pixel.id]["error"]
+    assert _state(manager, nid, pixel) == "sent"
+
+
+async def test_clear_skips_removed_device(hass, sent):
+    manager, nid, pixel, iphone, *_ = sent
+    dr.async_get(hass).async_remove_device(pixel.id)
+    assert await manager.async_clear(nid) == 1
+    assert _state(manager, nid, pixel) == "sent" and manager.notifications[nid]["recipients"][pixel.id]["error"]
+    assert _state(manager, nid, iphone) == "cleared_remotely"
+
+
+async def test_cleared_event_from_unknown_registration_is_ignored(hass, sent):
+    manager, nid, pixel, *_ = sent
+    add_phone(hass, "Tablet")  # known registration, not a recipient
+    for data in (
+        {"tag": f"notify_later_{nid}", "device_id": "reg-unknown"},
+        {"tag": f"notify_later_{nid}"},
+        {"tag": f"notify_later_{nid}", "device_id": "reg-tablet"},
+    ):
+        hass.bus.async_fire("mobile_app_notification_cleared", data)
+    await hass.async_block_till_done()
     assert _state(manager, nid, pixel) == "sent"
 
 
