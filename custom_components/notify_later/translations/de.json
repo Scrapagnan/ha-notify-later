@@ -7,7 +7,7 @@
       }
     },
     "abort": {
-      "single_instance_allowed": "Bereits eingerichtet."
+      "single_instance_allowed": "Bereits konfiguriert. Nur eine einzige Konfiguration möglich."
     }
   },
   "options": {

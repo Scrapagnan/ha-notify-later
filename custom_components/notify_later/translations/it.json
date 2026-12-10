@@ -3,11 +3,11 @@
     "step": {
       "user": {
         "title": "Notify Later",
-        "description": "Programma notifiche critiche verso i dispositivi Companion app dalla pagina Notify Later nella barra laterale."
+        "description": "Pianifica notifiche critiche verso i dispositivi Companion app dalla pagina Notify Later nella barra laterale."
       }
     },
     "abort": {
-      "single_instance_allowed": "Già configurato."
+      "single_instance_allowed": "Già configurato. È possibile una sola configurazione."
     }
   },
   "options": {
@@ -42,7 +42,7 @@
       "message": "Notifica non trovata."
     },
     "not_scheduled": {
-      "message": "Si possono annullare solo le notifiche programmate."
+      "message": "Si possono annullare solo le notifiche pianificate."
     },
     "not_sent": {
       "message": "Si possono rimuovere dai dispositivi solo le notifiche inviate."
@@ -62,16 +62,16 @@
   },
   "services": {
     "schedule": {
-      "name": "Programma notifica",
-      "description": "Programma una notifica critica verso i dispositivi Companion app.",
+      "name": "Pianifica notifica",
+      "description": "Pianifica una notifica critica verso i dispositivi Companion app.",
       "fields": {
         "device_id": {
           "name": "Dispositivi",
           "description": "Dispositivi Companion app da notificare."
         },
         "title": {
-          "name": "Oggetto",
-          "description": "Oggetto della notifica."
+          "name": "Titolo",
+          "description": "Titolo della notifica."
         },
         "message": {
           "name": "Messaggio",
@@ -82,14 +82,14 @@
           "description": "Data e ora (fuso orario di Home Assistant)."
         },
         "delay": {
-          "name": "Tra",
+          "name": "Ritardo",
           "description": "Invia dopo questo intervallo invece che a un orario."
         }
       }
     },
     "cancel": {
       "name": "Annulla notifica",
-      "description": "Annulla una notifica programmata prima dell'invio.",
+      "description": "Annulla una notifica pianificata prima dell'invio.",
       "fields": {
         "notification_id": {
           "name": "ID notifica",
