@@ -56,8 +56,11 @@
     "not_loaded": {
       "message": "Notify Later non è configurato."
     },
+    "clear_failed": {
+      "message": "Non è stato possibile rimuovere la notifica da nessun dispositivo."
+    },
     "at_or_delay": {
-      "message": "Indica un orario oppure un ritardo, non entrambi."
+      "message": "Indica un orario oppure un ritardo, esattamente uno dei due."
     }
   },
   "services": {

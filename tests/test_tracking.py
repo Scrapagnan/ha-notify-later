@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 import pytest
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.notify_later.const import DOMAIN
@@ -66,3 +66,15 @@ async def test_clear_skips_opened_devices(hass, sent):
     }
     assert _state(manager, nid, iphone) == "cleared_remotely"
     assert _state(manager, nid, pixel) == "opened"
+
+
+async def test_clear_raises_when_every_device_fails(hass, sent):
+    manager, nid, pixel, iphone, *_ = sent
+    hass.services.async_remove("notify", "mobile_app_pixel")
+    hass.services.async_remove("notify", "mobile_app_iphone")
+    with pytest.raises(HomeAssistantError) as exc:
+        await manager.async_clear(nid)
+    assert exc.value.translation_key == "clear_failed"
+    recipients = manager.notifications[nid]["recipients"]
+    assert "notify.mobile_app_pixel" in recipients[pixel.id]["error"]
+    assert _state(manager, nid, pixel) == "sent"

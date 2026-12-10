@@ -1,0 +1,150 @@
+rules:
+  # Bronze
+  action-setup: done
+  appropriate-polling:
+    status: exempt
+    comment: The integration does not poll anything.
+  brands: done
+  common-modules:
+    status: exempt
+    comment: No coordinator and no entity base class to share.
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency: done
+  docs-actions:
+    status: todo
+    comment: The README lists the actions. Check it against the rule.
+  docs-conditions:
+    status: exempt
+    comment: The integration provides no conditions.
+  docs-high-level-description:
+    status: todo
+    comment: The README needs a section that follows the docs rules.
+  docs-installation-instructions:
+    status: todo
+    comment: The README has installation steps. Check them against the rule.
+  docs-removal-instructions:
+    status: todo
+    comment: The README has no removal instructions yet.
+  docs-triggers:
+    status: exempt
+    comment: The integration provides no triggers.
+  entity-event-setup:
+    status: exempt
+    comment: The integration has no entities.
+  entity-unique-id:
+    status: exempt
+    comment: The integration has no entities.
+  has-entity-name:
+    status: exempt
+    comment: The integration has no entities.
+  runtime-data:
+    status: todo
+    comment: The manager is stored in hass.data instead of entry.runtime_data.
+  test-before-configure:
+    status: exempt
+    comment: No external device or service to connect to.
+  test-before-setup:
+    status: exempt
+    comment: No external device or service to connect to.
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions: done
+  config-entry-unloading: done
+  docs-configuration-parameters:
+    status: todo
+    comment: The README lists the options. Check it against the rule.
+  docs-installation-parameters:
+    status: todo
+    comment: The config flow asks for nothing. The README should say so.
+  entity-unavailable:
+    status: exempt
+    comment: The integration has no entities.
+  integration-owner: done
+  log-when-unavailable:
+    status: exempt
+    comment: No external device or service that can become unavailable.
+  parallel-updates:
+    status: exempt
+    comment: The integration has no entity platforms.
+  reauthentication-flow:
+    status: exempt
+    comment: The integration needs no authentication.
+  test-coverage:
+    status: todo
+    comment: Coverage is 94% and not enforced in CI. The rule needs more than 95%.
+
+  # Gold
+  devices:
+    status: exempt
+    comment: The integration creates no devices. The phones belong to mobile_app.
+  diagnostics:
+    status: todo
+    comment: No diagnostics platform yet.
+  discovery:
+    status: exempt
+    comment: There is nothing to discover.
+  discovery-update-info:
+    status: exempt
+    comment: There is nothing to discover.
+  docs-data-update:
+    status: todo
+    comment: Not documented yet.
+  docs-examples:
+    status: todo
+    comment: Not documented yet.
+  docs-known-limitations:
+    status: todo
+    comment: The README has platform limits. Check them against the rule.
+  docs-supported-devices:
+    status: todo
+    comment: Not documented yet.
+  docs-supported-functions:
+    status: todo
+    comment: Not documented yet.
+  docs-troubleshooting:
+    status: todo
+    comment: Not documented yet.
+  docs-use-cases:
+    status: todo
+    comment: Not documented yet.
+  dynamic-devices:
+    status: exempt
+    comment: The integration creates no devices.
+  entity-category:
+    status: exempt
+    comment: The integration has no entities.
+  entity-device-class:
+    status: exempt
+    comment: The integration has no entities.
+  entity-disabled-by-default:
+    status: exempt
+    comment: The integration has no entities.
+  entity-translations:
+    status: exempt
+    comment: The integration has no entities.
+  exception-translations: done
+  icon-translations:
+    status: todo
+    comment: The actions have no icons.json yet.
+  reconfiguration-flow:
+    status: exempt
+    comment: The config flow stores no data. All settings are in the options flow.
+  repair-issues:
+    status: todo
+    comment: No repair issues are raised yet.
+  stale-devices:
+    status: exempt
+    comment: The integration creates no devices.
+
+  # Platinum
+  async-dependency:
+    status: exempt
+    comment: The integration uses no third-party library.
+  inject-websession:
+    status: exempt
+    comment: The integration makes no HTTP requests.
+  strict-typing:
+    status: todo
+    comment: The code is not checked with mypy in strict mode yet.

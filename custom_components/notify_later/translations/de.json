@@ -56,8 +56,11 @@
     "not_loaded": {
       "message": "Notify Later ist nicht eingerichtet."
     },
+    "clear_failed": {
+      "message": "Die Benachrichtigung konnte von keinem Gerät entfernt werden."
+    },
     "at_or_delay": {
-      "message": "Gib entweder einen Zeitpunkt oder eine Verzögerung an, nicht beides."
+      "message": "Gib genau eines an: einen Zeitpunkt oder eine Verzögerung."
     }
   },
   "services": {

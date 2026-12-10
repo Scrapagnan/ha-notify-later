@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.storage import Store
@@ -217,8 +217,10 @@ class Manager:
         async def _one(device_id: str, r: dict) -> bool:
             device = get_device(self.hass, device_id)
             try:
-                if device is None or not device.push:
+                if device is None:
                     raise _err("device_removed")
+                if not device.push:
+                    raise _err("no_push", service=f"notify.{device.service}")
                 await self.hass.services.async_call("notify", device.service, clear_payload(n), blocking=True)
             except Exception as err:
                 _LOGGER.warning("Notify Later %s: clear on %s failed: %s", nid, r["name"], err)
@@ -229,6 +231,8 @@ class Manager:
 
         done = await asyncio.gather(*(_one(d, r) for d, r in targets))
         self._changed()
+        if targets and not any(done):
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="clear_failed")
         return sum(done)
 
     @callback
