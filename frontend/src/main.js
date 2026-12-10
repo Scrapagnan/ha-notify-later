@@ -227,6 +227,8 @@ class NotifyLaterPanel extends LitElement {
     const sel = new Set(this._sel);
     on ? sel.add(id) : sel.delete(id);
     this._sel = sel;
+    // runs after the form's @input cleared the error: re-check the selection
+    if (!sel.size) this._error = t(this.hass).pickDevice;
   }
 
   async _schedule(e) {
@@ -295,7 +297,7 @@ class NotifyLaterPanel extends LitElement {
         <h1>${s.title}</h1>
       </header>
       <main>
-        <form class="card" @submit=${this._schedule} @input=${this._clearError} @change=${this._clearError}>
+        <form class="card" @submit=${this._schedule} @input=${this._clearError}>
           <h2 class="compose">
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d=${PLUS_ICON}></path></svg>
             ${s.compose}
