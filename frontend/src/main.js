@@ -22,7 +22,7 @@ const STRINGS = {
     sent: "Sent",
     none: "Nothing here.",
     cancel: "Cancel",
-    clear: "Remove from devices",
+    clear: "Remove",
     clearHint:
       "On iOS removal may fail if the Companion app has not been used recently. Critical alerts sound even in silent mode.",
     pickDevice: "Select at least one device.",
@@ -64,7 +64,7 @@ const STRINGS = {
     sent: "Inviate",
     none: "Nessuna notifica.",
     cancel: "Annulla",
-    clear: "Rimuovi dai dispositivi",
+    clear: "Rimuovi",
     clearHint:
       "Su iOS la rimozione può fallire se la Companion app non è stata usata di recente. Gli avvisi critici suonano anche in silenzioso.",
     pickDevice: "Seleziona almeno un dispositivo.",
@@ -91,6 +91,7 @@ const STRINGS = {
 const UNIT_SECONDS = { minutes: 60, hours: 3600, days: 86400 };
 const MENU_ICON = "M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z";
 const PLUS_ICON = "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z";
+const PHONE_ICON = "M17,19H7V5H17M17,1H7C5.89,1 5,1.89 5,3V21A2,2 0 0,0 7,23H17A2,2 0 0,0 19,21V3C19,1.89 18.1,1 17,1Z";
 
 const t = (hass) => STRINGS[(hass?.language || "en").startsWith("it") ? "it" : "en"];
 
@@ -395,21 +396,22 @@ class NotifyLaterPanel extends LitElement {
     const clearable = n.recipients.some((r) => r.state === "sent");
     return html`<article class="item">
       <div class="head">
-        <div>
-          <strong>${n.title || n.message}</strong>
-          <div class="muted">${fmt(this.hass, pending ? n.scheduled_at : n.sent_at)}</div>
-        </div>
+        <div class="muted">${fmt(this.hass, pending ? n.scheduled_at : n.sent_at)}</div>
         ${pending
           ? html`<button @click=${() => this._call("notify_later/cancel", n.id)}>${s.cancel}</button>`
           : clearable
             ? html`<button @click=${() => this._call("notify_later/clear", n.id)}>${s.clear}</button>`
             : nothing}
       </div>
+      <strong>${n.title || n.message}</strong>
       ${n.title ? html`<p class="body">${n.message}</p>` : nothing}
       <ul>
         ${n.recipients.map(
           (r) => html`<li>
-            <span>${r.name}</span>
+            <span class="recipient">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d=${PHONE_ICON}></path></svg>
+              ${r.name}
+            </span>
             <span class="state ${r.state}" title=${r.error || ""}>${this._stateLabel(r)}</span>
             ${r.error ? html`<div class="muted">${r.error}</div>` : nothing}
           </li>`,
@@ -530,13 +532,26 @@ class NotifyLaterPanel extends LitElement {
       .item {
         border-top: 1px solid var(--divider-color);
         padding: 12px 0;
+        overflow-wrap: anywhere;
       }
       .head {
         display: flex;
         justify-content: space-between;
-        align-items: flex-start;
+        align-items: center;
         gap: 8px;
-        flex-wrap: wrap;
+      }
+      .head button {
+        flex: none;
+      }
+      .recipient {
+        min-width: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .recipient svg {
+        flex: none;
+        color: var(--secondary-text-color);
       }
       .body {
         white-space: pre-wrap;
