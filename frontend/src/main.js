@@ -227,8 +227,6 @@ class NotifyLaterPanel extends LitElement {
     const sel = new Set(this._sel);
     on ? sel.add(id) : sel.delete(id);
     this._sel = sel;
-    // runs after the form's @input cleared the error: re-check the selection
-    if (!sel.size) this._error = t(this.hass).pickDevice;
   }
 
   async _schedule(e) {
@@ -287,6 +285,7 @@ class NotifyLaterPanel extends LitElement {
     const s = t(this.hass);
     const scheduled = this._items.filter((n) => n.status === "scheduled");
     const sent = this._items.filter((n) => n.status === "sent");
+    const error = this._error || (this._sel.size ? "" : s.pickDevice);
     return html`
       <header>
         ${this.narrow
@@ -353,8 +352,8 @@ class NotifyLaterPanel extends LitElement {
             >${s.message}<textarea rows="3" maxlength="2000" .value=${this._message} @input=${(e) => (this._message = e.target.value)}></textarea
           ></label>
           <div class="actions">
-            ${this._error ? html`<p class="error" role="alert">${this._error}</p>` : nothing}
-            <button class="primary" type="submit" ?disabled=${this._busy || !!this._error}>${s.schedule}</button>
+            ${error ? html`<p class="error" role="alert">${error}</p>` : nothing}
+            <button class="primary" type="submit" ?disabled=${this._busy || !!error}>${s.schedule}</button>
           </div>
         </form>
 
