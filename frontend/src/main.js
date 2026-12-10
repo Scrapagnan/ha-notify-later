@@ -217,7 +217,7 @@ class NotifyLaterPanel extends LitElement {
       (state) => {
         this._devices = state.devices;
         this._items = state.notifications;
-        const ids = new Set(state.devices.map((d) => d.id));
+        const ids = new Set(state.devices.filter((d) => d.push).map((d) => d.id));
         this._sel = new Set([...this._sel].filter((id) => ids.has(id)));
       },
       { type: "notify_later/subscribe" },
