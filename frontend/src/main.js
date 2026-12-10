@@ -22,7 +22,7 @@ const STRINGS = {
     sent: "Sent",
     none: "Nothing here.",
     cancel: "Cancel",
-    clear: "Remove from devices",
+    clear: "Remove",
     clearHint:
       "On iOS removal may fail if the Companion app has not been used recently. Critical alerts sound even in silent mode.",
     pickDevice: "Select at least one device.",
@@ -64,7 +64,7 @@ const STRINGS = {
     sent: "Inviate",
     none: "Nessuna notifica.",
     cancel: "Annulla",
-    clear: "Rimuovi dai dispositivi",
+    clear: "Rimuovi",
     clearHint:
       "Su iOS la rimozione può fallire se la Companion app non è stata usata di recente. Gli avvisi critici suonano anche in silenzioso.",
     pickDevice: "Seleziona almeno un dispositivo.",
