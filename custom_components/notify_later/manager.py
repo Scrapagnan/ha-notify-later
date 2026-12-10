@@ -6,9 +6,11 @@ import asyncio
 import logging
 import secrets
 import uuid
+from collections.abc import Coroutine
 from datetime import datetime, timedelta
 from typing import Any
 
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -20,6 +22,16 @@ from .const import DOMAIN, MAX_DELAY_DAYS, SIGNAL_CHANGED, STORAGE_KEY, STORAGE_
 from .devices import Device, get_device
 
 _LOGGER = logging.getLogger(__name__)
+STOP_TIMEOUT = 30  # seconds an unload waits for sends in flight
+
+type NotifyLaterConfigEntry = ConfigEntry[Manager]
+
+
+def loaded_manager(hass: HomeAssistant) -> Manager | None:
+    """The manager of the loaded entry (single instance), or None when no entry is loaded."""
+    entries: list[NotifyLaterConfigEntry] = hass.config_entries.async_loaded_entries(DOMAIN)
+    return entries[0].runtime_data if entries else None
+
 
 # Per-device states. The last four are final: nothing moves a device out of them.
 SCHEDULED, SENT, OPENED, DISMISSED, CLEARED, FAILED = (
@@ -79,6 +91,9 @@ class Manager:
         self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
         self.notifications: dict[str, dict] = {}
         self._timers: dict[str, CALLBACK_TYPE] = {}
+        # Sends and clears awaiting notify actions: async_stop lets them record their results before the last save.
+        self._busy: set[asyncio.Task] = set()
+        self._stopped = False
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
@@ -101,15 +116,29 @@ class Manager:
         for unsub in self._timers.values():
             unsub()
         self._timers.clear()
+        if self._busy:
+            # ponytail: bounded wait, a notify action hung past it finishes on its own and its result is not saved.
+            await asyncio.wait(self._busy, timeout=STOP_TIMEOUT)
+        # From here on this store stays quiet: the next manager owns the file. The final write also drops a delayed
+        # save still pending.
+        self._stopped = True
         await self._store.async_save(self._data())
+
+    async def _tracked[T](self, coro: Coroutine[Any, Any, T]) -> T:
+        """Run in a task of its own, which async_stop can wait for apart from whatever task awaits this one."""
+        task = self.hass.async_create_task(coro, eager_start=True)
+        self._busy.add(task)
+        task.add_done_callback(self._busy.discard)
+        return await task
 
     def _data(self) -> dict[str, Any]:
         return {"notifications": self.notifications}
 
     @callback
     def _changed(self) -> None:
-        self._store.async_delay_save(self._data, 1)
-        async_dispatcher_send(self.hass, SIGNAL_CHANGED)
+        if not self._stopped:
+            self._store.async_delay_save(self._data, 1)
+        async_dispatcher_send(self.hass, SIGNAL_CHANGED, self)
 
     @callback
     def _arm(self, n: dict) -> None:
@@ -181,6 +210,9 @@ class Manager:
         self._changed()
 
     async def async_send(self, nid: str) -> None:
+        await self._tracked(self._async_send(nid))
+
+    async def _async_send(self, nid: str) -> None:
         n = self.notifications.get(nid)
         if n is None or n["status"] != SCHEDULED:
             return
@@ -209,6 +241,9 @@ class Manager:
 
     async def async_clear(self, nid: str) -> int:
         """Ask every device still showing the notification to remove it. Returns how many requests went out."""
+        return await self._tracked(self._async_clear(nid))
+
+    async def _async_clear(self, nid: str) -> int:
         n = self._get(nid)
         if n["status"] != SENT:
             raise _err("not_sent")

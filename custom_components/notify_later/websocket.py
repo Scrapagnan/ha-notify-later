@@ -14,7 +14,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, MAX_DELAY_DAYS, MAX_DEVICES, MAX_MESSAGE, MAX_TITLE, SIGNAL_CHANGED
 from .devices import list_devices
-from .manager import Manager
+from .manager import Manager, loaded_manager
 
 ID = vol.All(str, vol.Match(r"^[0-9a-f]{12}$"))
 KEY = vol.All(str, vol.Match(r"^[A-Za-z0-9_-]{16,64}$"))
@@ -39,7 +39,7 @@ def parse_when(at: str | None, delay: int | timedelta | None):
 
 
 def _manager(hass: HomeAssistant, connection, msg) -> Manager | None:
-    manager = hass.data.get(DOMAIN)
+    manager = loaded_manager(hass)
     if manager is None:
         connection.send_error(msg["id"], "not_loaded", "Notify Later is not loaded")
     return manager
@@ -79,10 +79,11 @@ def ws_subscribe(hass, connection, msg) -> None:
         return
 
     @callback
-    def _send() -> None:
-        # The entry may have been unloaded and reloaded: always read the current manager.
-        if current := hass.data.get(DOMAIN):
-            connection.send_message(websocket_api.event_message(msg["id"], _state(hass, current)))
+    def _send(changed: Manager) -> None:
+        # Prefer the loaded entry's manager: a stopped one may still finish a send after a reload. While the entry
+        # sets up there is no loaded manager yet, and the one that changed is the new one.
+        current = loaded_manager(hass) or changed
+        connection.send_message(websocket_api.event_message(msg["id"], _state(hass, current)))
 
     connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_CHANGED, _send)
     connection.send_result(msg["id"])

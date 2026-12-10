@@ -10,7 +10,6 @@ import voluptuous as vol
 from homeassistant.components import frontend
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.panel_custom import async_register_panel
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_SERVICE_REGISTERED, EVENT_SERVICE_REMOVED
 from homeassistant.core import Event, HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import ServiceValidationError
@@ -20,6 +19,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.util.hass_dict import HassKey
 
 from . import websocket
 from .const import (
@@ -36,11 +36,11 @@ from .const import (
     STATIC_URL,
 )
 from .devices import MOBILE_APP, device_id_for_registration
-from .manager import Manager
+from .manager import Manager, NotifyLaterConfigEntry, loaded_manager
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 FRONTEND_DIR = Path(__file__).parent / "frontend"
-STATIC_KEY = f"{DOMAIN}_static"
+STATIC_KEY: HassKey[str] = HassKey(f"{DOMAIN}_static")
 PURGE_INTERVAL = timedelta(hours=6)
 
 SCHEDULE_SCHEMA = vol.Schema(
@@ -64,7 +64,7 @@ def _frontend_digest() -> str:
 
 
 def _get_manager(hass: HomeAssistant) -> Manager:
-    if (manager := hass.data.get(DOMAIN)) is None:
+    if (manager := loaded_manager(hass)) is None:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_loaded")
     return manager
 
@@ -98,14 +98,14 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     return True
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: NotifyLaterConfigEntry) -> bool:
     manager = Manager(
         hass,
         history_days=int(entry.options.get(CONF_HISTORY_DAYS, DEFAULT_HISTORY_DAYS)),
         ios_volume=float(entry.options.get(CONF_IOS_VOLUME, DEFAULT_IOS_VOLUME)),
     )
     await manager.async_load()
-    hass.data[DOMAIN] = manager
+    entry.runtime_data = manager
 
     module_url = f"{hass.data[STATIC_KEY]}/notify-later.js"
     await async_register_panel(
@@ -129,7 +129,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     @callback
     def _devices_changed(_event: Event | None = None) -> None:
-        async_dispatcher_send(hass, SIGNAL_CHANGED)
+        async_dispatcher_send(hass, SIGNAL_CHANGED, manager)
 
     @callback
     def _is_mobile_app_device(event_data) -> bool:
@@ -176,9 +176,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: NotifyLaterConfigEntry) -> bool:
     frontend.async_remove_panel(hass, PANEL_URL)
     frontend.async_remove_panel(hass, ACK_PANEL_URL)
-    if manager := hass.data.pop(DOMAIN, None):
-        await manager.async_stop()
+    await entry.runtime_data.async_stop()
     return True
