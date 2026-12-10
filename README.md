@@ -94,6 +94,20 @@ response_variable: scheduled      # {"id": "..."}
 
 `notify_later.cancel` and `notify_later.clear` take `notification_id`.
 
+## Languages
+
+English, Italian and German. The panel follows the Home Assistant user language (exact match, then the base
+language, e.g. `pt-BR` → `pt`, then English); a missing string falls back to English. Some labels (Cancel,
+Remove, Loading, Title, Message) and the time units come from Home Assistant and the browser, so they are
+translated in every language Home Assistant supports.
+
+To add a language, copy both `en.json` files and translate them, keeping the same keys:
+
+- `custom_components/notify_later/translations/<lang>.json`: setup, options, actions and errors;
+- `frontend/src/i18n/<lang>.json`: the panel; also add it to `STRINGS` in `frontend/src/main.js` and rebuild.
+
+`tests/test_translations.py` fails if a file has missing or extra keys.
+
 ## Development
 
 - Backend tests: `docker build -f Dockerfile.test -t notify-later-test . && docker run --rm -v "$PWD:/app" notify-later-test python -m pytest`
