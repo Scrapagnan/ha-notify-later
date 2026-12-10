@@ -9,9 +9,7 @@ rules:
     status: exempt
     comment: No coordinator and no entity base class to share.
   config-flow: done
-  config-flow-test-coverage:
-    status: todo
-    comment: The config and options flows have no tests yet.
+  config-flow-test-coverage: done
   dependency-transparency: done
   docs-actions:
     status: todo
@@ -59,7 +57,7 @@ rules:
     comment: The README lists the options. Check it against the rule.
   docs-installation-parameters:
     status: todo
-    comment: The config flow parameters are not documented yet.
+    comment: The config flow asks for nothing. The README should say so.
   entity-unavailable:
     status: exempt
     comment: The integration has no entities.
@@ -75,7 +73,7 @@ rules:
     comment: The integration needs no authentication.
   test-coverage:
     status: todo
-    comment: Coverage is not measured or enforced yet.
+    comment: Coverage is 94% and not enforced in CI. The rule needs more than 95%.
 
   # Gold
   devices:

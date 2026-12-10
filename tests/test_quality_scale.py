@@ -75,7 +75,9 @@ PULL_REQUEST = re.compile(
 
 
 def test_quality_scale() -> None:
-    rules = yaml.safe_load(FILE.read_text(encoding="utf-8"))["rules"]
+    data = yaml.safe_load(FILE.read_text(encoding="utf-8"))
+    assert data.keys() == {"rules"}, f"unexpected top-level keys: {sorted(data)}"
+    rules = data["rules"]
     assert len(RULES) == 54
     assert rules.keys() == set(RULES), (
         f"missing: {sorted(set(RULES) - rules.keys())}, extra: {sorted(rules.keys() - set(RULES))}"
@@ -84,6 +86,7 @@ def test_quality_scale() -> None:
         if isinstance(value, str):
             assert value in ("todo", "done"), f"{name}: {value!r}; exempt needs a comment"
             continue
+        assert isinstance(value, dict), f"{name}: {value!r}"
         assert value.keys() == {"status", "comment"}, f"{name}: {sorted(value)}"
         assert value["status"] in ("todo", "done", "exempt"), f"{name}: {value['status']!r}"
         assert isinstance(value["comment"], str) and value["comment"].strip(), f"{name}: empty comment"

@@ -56,8 +56,11 @@
     "not_loaded": {
       "message": "Notify Later is not set up."
     },
+    "clear_failed": {
+      "message": "The notification could not be removed from any device."
+    },
     "at_or_delay": {
-      "message": "Give either a time or a delay, not both."
+      "message": "Give either a time or a delay, exactly one of the two."
     }
   },
   "services": {
