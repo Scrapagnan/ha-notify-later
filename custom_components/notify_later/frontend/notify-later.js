@@ -262,9 +262,9 @@ var At=Object.defineProperty;var xt=(r,t,e)=>t in r?At(r,t,{enumerable:!0,config
       }
     `]);var R=class extends ${updated(){if(!this.hass||!this.route||this._sentFor===this.route.path)return;this._sentFor=this.route.path;let[t,e]=this.route.path.split("/").filter(Boolean);this._data=void 0,this._failed=!1,this.hass.callWS({type:"notify_later/ack",notification_id:t||"",key:e||""}).then(s=>this._data=s).catch(()=>this._failed=!0)}render(){if(!this.hass)return l;let t=w(this.hass);return c`
       <header>
-        <button class="menu" aria-label="menu" @click=${this._menu}>
-          <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d=${vt}></path></svg>
-        </button>
+        ${this.narrow?c`<button class="menu" aria-label="menu" @click=${this._menu}>
+              <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d=${vt}></path></svg>
+            </button>`:l}
         <h1>${t.ackTitle}</h1>
       </header>
       <main>
@@ -279,4 +279,4 @@ var At=Object.defineProperty;var xt=(r,t,e)=>t in r?At(r,t,{enumerable:!0,config
         white-space: pre-wrap;
         font-size: 18px;
       }
-    `]);customElements.define("notify-later-panel",O);customElements.define("notify-later-ack",R);
+    `]);for(let[r,t]of[["notify-later-panel",O],["notify-later-ack",R]])customElements.get(r)||customElements.define(r,t);

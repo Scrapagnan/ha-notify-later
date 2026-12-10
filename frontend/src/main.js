@@ -543,9 +543,11 @@ class NotifyLaterAck extends LitElement {
     const s = t(this.hass);
     return html`
       <header>
-        <button class="menu" aria-label="menu" @click=${this._menu}>
-          <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d=${MENU_ICON}></path></svg>
-        </button>
+        ${this.narrow
+          ? html`<button class="menu" aria-label="menu" @click=${this._menu}>
+              <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d=${MENU_ICON}></path></svg>
+            </button>`
+          : nothing}
         <h1>${s.ackTitle}</h1>
       </header>
       <main>
@@ -577,5 +579,10 @@ class NotifyLaterAck extends LitElement {
   ];
 }
 
-customElements.define("notify-later-panel", NotifyLaterPanel);
-customElements.define("notify-later-ack", NotifyLaterAck);
+// A page left open across an update loads the new bundle (new URL) next to the old one: keep the first definition.
+for (const [name, cls] of [
+  ["notify-later-panel", NotifyLaterPanel],
+  ["notify-later-ack", NotifyLaterAck],
+]) {
+  if (!customElements.get(name)) customElements.define(name, cls);
+}
