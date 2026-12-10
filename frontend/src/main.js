@@ -1,91 +1,30 @@
 // Notify Later panels: the admin page (sidebar) and the ack page opened by a tap on the notification.
 import { LitElement, css, html, nothing } from "lit";
 
-const STRINGS = {
-  en: {
-    title: "Notify Later",
-    compose: "New notification",
-    recipients: "Recipients",
-    all: "All",
-    noDevices: "No Companion app device found.",
-    noPush: "cannot receive push",
-    when: "When",
-    in: "In",
-    at: "At",
-    minutes: "minutes",
-    hours: "hours",
-    days: "days",
-    subject: "Title",
-    message: "Message",
-    schedule: "Schedule",
-    scheduled: "Scheduled",
-    sent: "Sent",
-    none: "Nothing here.",
-    cancel: "Cancel",
-    clear: "Remove",
-    clearHint:
-      "On iOS removal may fail if the Companion app has not been used recently. Critical alerts sound even in silent mode.",
-    pickDevice: "Select at least one device.",
-    needMessage: "Write a message.",
-    needTime: "Set when to send it.",
-    inPast: "The time must be in the future.",
-    confirmCancel: "Cancel this notification?",
-    states: {
-      scheduled: "scheduled",
-      sent: "sent",
-      sent_ios: "delivered, status unknown",
-      opened: "opened",
-      dismissed: "dismissed",
-      cleared_remotely: "removed remotely",
-      failed: "failed",
-    },
-    ackTitle: "Notification",
-    ackFor: "Sent to",
-    ackMissing: "This notification no longer exists.",
-    loading: "Loading…",
-  },
-  it: {
-    title: "Notify Later",
-    compose: "Nuova notifica",
-    recipients: "Destinatari",
-    all: "Tutti",
-    noDevices: "Nessun dispositivo Companion app trovato.",
-    noPush: "non può ricevere push",
-    when: "Quando",
-    in: "Tra",
-    at: "Il",
-    minutes: "minuti",
-    hours: "ore",
-    days: "giorni",
-    subject: "Oggetto",
-    message: "Messaggio",
-    schedule: "Programma",
-    scheduled: "Programmate",
-    sent: "Inviate",
-    none: "Nessuna notifica.",
-    cancel: "Annulla",
-    clear: "Rimuovi",
-    clearHint:
-      "Su iOS la rimozione può fallire se la Companion app non è stata usata di recente. Gli avvisi critici suonano anche in silenzioso.",
-    pickDevice: "Seleziona almeno un dispositivo.",
-    needMessage: "Scrivi un messaggio.",
-    needTime: "Indica quando inviarla.",
-    inPast: "L'orario deve essere nel futuro.",
-    confirmCancel: "Annullare questa notifica?",
-    states: {
-      scheduled: "programmata",
-      sent: "inviata",
-      sent_ios: "consegnata, stato sconosciuto",
-      opened: "aperta",
-      dismissed: "scartata",
-      cleared_remotely: "rimossa da remoto",
-      failed: "errore",
-    },
-    ackTitle: "Notifica",
-    ackFor: "Inviata a",
-    ackMissing: "Questa notifica non esiste più.",
-    loading: "Caricamento…",
-  },
+import de from "./i18n/de.json";
+import en from "./i18n/en.json";
+import it from "./i18n/it.json";
+
+// Add a language: create i18n/<lang>.json with the same keys as en.json and list it here.
+const STRINGS = { en, it, de };
+const cache = new Map();
+
+// Exact language (pt-BR), then base language (pt), then English; missing keys fall back to English.
+function ownStrings(lang) {
+  if (!cache.has(lang)) {
+    const own = STRINGS[lang] || STRINGS[lang.split("-")[0]] || {};
+    cache.set(lang, { ...en, ...own, states: { ...en.states, ...own.states } });
+  }
+  return cache.get(lang);
+}
+
+// Strings Home Assistant already translates. Not a public API: keep ours as fallback (localize returns "" if missing).
+const HA_KEYS = {
+  cancel: "ui.common.cancel",
+  clear: "ui.common.remove",
+  loading: "ui.common.loading",
+  subject: "component.notify.services.notify.fields.title.name",
+  message: "component.notify.services.notify.fields.message.name",
 };
 
 const UNIT_SECONDS = { minutes: 60, hours: 3600, days: 86400 };
@@ -93,7 +32,29 @@ const MENU_ICON = "M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z";
 const PLUS_ICON = "M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z";
 const PHONE_ICON = "M17,19H7V5H17M17,1H7C5.89,1 5,1.89 5,3V21A2,2 0 0,0 7,23H17A2,2 0 0,0 19,21V3C19,1.89 18.1,1 17,1Z";
 
-const t = (hass) => STRINGS[(hass?.language || "en").startsWith("it") ? "it" : "en"];
+function t(hass) {
+  const s = { ...ownStrings(hass?.language || "en") };
+  for (const [name, key] of Object.entries(HA_KEYS)) s[name] = hass?.localize?.(key) || s[name];
+  return s;
+}
+
+// "minutes" → localized unit name with the right plural for the amount, e.g. de: 1 → "Minute", 30 → "Minuten".
+function unitLabel(hass, unit, amount) {
+  const n = Number(amount);
+  try {
+    return new Intl.NumberFormat(hass.locale?.language || hass.language, {
+      style: "unit",
+      unit: unit.slice(0, -1),
+      unitDisplay: "long",
+    })
+      .formatToParts(Number.isFinite(n) ? n : 2)
+      .filter((p) => p.type === "unit")
+      .map((p) => p.value)
+      .join("");
+  } catch {
+    return unit;
+  }
+}
 
 function fmt(hass, iso) {
   if (!iso) return "";
@@ -200,6 +161,11 @@ class NotifyLaterPanel extends LitElement {
 
   updated(changed) {
     if (changed.has("hass") && this.hass && !this._unsub) this._subscribe();
+    if (this.hass && !this._notifyStrings) {
+      // Title/Message labels of the notify integration: HA re-renders us with the new strings when loaded.
+      this._notifyStrings = true;
+      this.hass.loadBackendTranslation?.("services", "notify")?.catch(() => {});
+    }
   }
 
   connectedCallback() {
@@ -281,8 +247,7 @@ class NotifyLaterPanel extends LitElement {
     }
   }
 
-  _stateLabel(r) {
-    const states = t(this.hass).states;
+  _stateLabel(r, states) {
     if (r.state === "sent" && r.platform === "ios") return states.sent_ios;
     return states[r.state] || r.state;
   }
@@ -354,7 +319,7 @@ class NotifyLaterPanel extends LitElement {
                 @input=${(e) => (this._amount = e.target.value)}
               />
               <select ?disabled=${this._mode !== "in"} @change=${(e) => (this._unit = e.target.value)}>
-                ${["minutes", "hours", "days"].map((u) => html`<option value=${u} ?selected=${this._unit === u}>${s[u]}</option>`)}
+                ${["minutes", "hours", "days"].map((u) => html`<option value=${u} ?selected=${this._unit === u}>${unitLabel(this.hass, u, this._amount)}</option>`)}
               </select>
             </div>
             <div class="row">
@@ -412,7 +377,7 @@ class NotifyLaterPanel extends LitElement {
               <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d=${PHONE_ICON}></path></svg>
               ${r.name}
             </span>
-            <span class="state ${r.state}" title=${r.error || ""}>${this._stateLabel(r)}</span>
+            <span class="state ${r.state}" title=${r.error || ""}>${this._stateLabel(r, s.states)}</span>
             ${r.error ? html`<div class="muted">${r.error}</div>` : nothing}
           </li>`,
         )}

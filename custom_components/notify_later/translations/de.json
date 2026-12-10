@@ -1,0 +1,111 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Notify Later",
+        "description": "Plane kritische Benachrichtigungen an Companion-App-Geräte über die Seite Notify Later in der Seitenleiste."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Bereits konfiguriert. Nur eine einzige Konfiguration möglich."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Notify Later Optionen",
+        "data": {
+          "history_days": "Verlauf (Tage)",
+          "ios_critical_volume": "Lautstärke kritischer Warnungen (iOS)"
+        },
+        "data_description": {
+          "history_days": "Gesendete Benachrichtigungen, die älter sind, werden gelöscht.",
+          "ios_critical_volume": "0 bis 1. Kritische Warnungen ertönen auch im Lautlos-Modus und bei Nicht stören. 0 ist erlaubt, aber stumm, und die Push-Nachricht zählt dann zum täglichen Push-Limit."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "in_the_past": {
+      "message": "Der Zeitpunkt muss in der Zukunft liegen."
+    },
+    "too_far": {
+      "message": "Der Zeitpunkt muss innerhalb eines Jahres liegen."
+    },
+    "no_devices": {
+      "message": "Wähle mindestens ein Gerät aus."
+    },
+    "unknown_device": {
+      "message": "Gerät {device_id} ist kein Companion-App-Gerät."
+    },
+    "not_found": {
+      "message": "Benachrichtigung nicht gefunden."
+    },
+    "not_scheduled": {
+      "message": "Nur geplante Benachrichtigungen können abgebrochen werden."
+    },
+    "not_sent": {
+      "message": "Nur gesendete Benachrichtigungen können von Geräten entfernt werden."
+    },
+    "device_removed": {
+      "message": "Das Gerät existiert nicht mehr."
+    },
+    "no_push": {
+      "message": "Das Gerät kann keine Push-Nachrichten empfangen ({service} fehlt)."
+    },
+    "not_loaded": {
+      "message": "Notify Later ist nicht eingerichtet."
+    },
+    "at_or_delay": {
+      "message": "Gib entweder einen Zeitpunkt oder eine Verzögerung an, nicht beides."
+    }
+  },
+  "services": {
+    "schedule": {
+      "name": "Benachrichtigung planen",
+      "description": "Plant eine kritische Benachrichtigung an Companion-App-Geräte.",
+      "fields": {
+        "device_id": {
+          "name": "Geräte",
+          "description": "Zu benachrichtigende Companion-App-Geräte."
+        },
+        "title": {
+          "name": "Titel",
+          "description": "Titel der Benachrichtigung."
+        },
+        "message": {
+          "name": "Nachricht",
+          "description": "Text der Benachrichtigung."
+        },
+        "at": {
+          "name": "Um",
+          "description": "Datum und Uhrzeit (Zeitzone von Home Assistant)."
+        },
+        "delay": {
+          "name": "Verzögerung",
+          "description": "Nach dieser Verzögerung statt zu einem festen Zeitpunkt senden."
+        }
+      }
+    },
+    "cancel": {
+      "name": "Benachrichtigung abbrechen",
+      "description": "Bricht eine geplante Benachrichtigung ab, bevor sie gesendet wird.",
+      "fields": {
+        "notification_id": {
+          "name": "Benachrichtigungs-ID",
+          "description": "Von schedule zurückgegebene ID."
+        }
+      }
+    },
+    "clear": {
+      "name": "Von Geräten entfernen",
+      "description": "Entfernt eine gesendete Benachrichtigung von Geräten, die sie noch anzeigen.",
+      "fields": {
+        "notification_id": {
+          "name": "Benachrichtigungs-ID",
+          "description": "Von schedule zurückgegebene ID."
+        }
+      }
+    }
+  }
+}

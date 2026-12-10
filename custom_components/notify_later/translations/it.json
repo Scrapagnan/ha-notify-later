@@ -7,7 +7,7 @@
       }
     },
     "abort": {
-      "single_instance_allowed": "Già configurato."
+      "single_instance_allowed": "Già configurato. È possibile una sola configurazione."
     }
   },
   "options": {
@@ -70,19 +70,19 @@
           "description": "Dispositivi Companion app da notificare."
         },
         "title": {
-          "name": "Oggetto",
-          "description": "Oggetto della notifica."
+          "name": "Titolo",
+          "description": "Titolo della notifica."
         },
         "message": {
           "name": "Messaggio",
           "description": "Testo della notifica."
         },
         "at": {
-          "name": "Quando",
+          "name": "Alle",
           "description": "Data e ora (fuso orario di Home Assistant)."
         },
         "delay": {
-          "name": "Tra",
+          "name": "Ritardo",
           "description": "Invia dopo questo intervallo invece che a un orario."
         }
       }
