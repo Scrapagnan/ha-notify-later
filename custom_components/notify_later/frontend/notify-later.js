@@ -263,6 +263,7 @@ var xe=Object.defineProperty;var Ae=(r,e,t)=>e in r?xe(r,e,{enumerable:!0,config
       .item {
         border-top: 1px solid var(--divider-color);
         padding: 12px 0;
+        overflow-wrap: anywhere;
       }
       .head {
         display: flex;
@@ -274,7 +275,6 @@ var xe=Object.defineProperty;var Ae=(r,e,t)=>e in r?xe(r,e,{enumerable:!0,config
       .head > div,
       .recipient {
         min-width: 0;
-        overflow-wrap: anywhere;
       }
       .recipient {
         display: inline-flex;

@@ -534,6 +534,7 @@ class NotifyLaterPanel extends LitElement {
       .item {
         border-top: 1px solid var(--divider-color);
         padding: 12px 0;
+        overflow-wrap: anywhere;
       }
       .head {
         display: flex;
@@ -545,7 +546,6 @@ class NotifyLaterPanel extends LitElement {
       .head > div,
       .recipient {
         min-width: 0;
-        overflow-wrap: anywhere;
       }
       .recipient {
         display: inline-flex;
