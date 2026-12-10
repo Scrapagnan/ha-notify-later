@@ -24,10 +24,12 @@ async def test_diagnostics(hass, hass_client, freezer):
     assert diag["notifications_by_status"] == {"sent": 1, "scheduled": 1}
     assert diag["recipients_by_state"] == {"sent": 1, "failed": 1, "scheduled": 1}
     assert "Secret" not in str(diag) and "Later" not in str(diag)
-    assert "'key'" not in str(diag)  # ack keys never leave the manager
+    keys = [r["key"] for n in manager.notifications.values() for r in n["recipients"].values()]
+    assert keys and not any(k in str(diag) for k in keys)  # ack keys never leave the manager
     n = next(n for n in diag["notifications"] if n["id"] == sent)
     assert n["title"] == n["message"] == REDACTED
     assert {r["name"]: r["state"] for r in n["recipients"]} == {"Pixel": "sent", "iPhone": "failed"}
+    assert {r["name"]: r["error"] for r in n["recipients"]} == {"Pixel": None, "iPhone": REDACTED}
     assert diag["devices"] == [
         {"id": iphone.id, "name": "iPhone", "platform": "ios", "push": False, "service": "notify.mobile_app_iphone"},
         {"id": pixel.id, "name": "Pixel", "platform": "android", "push": True, "service": "notify.mobile_app_pixel"},

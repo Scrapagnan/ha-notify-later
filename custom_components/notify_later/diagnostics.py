@@ -1,4 +1,7 @@
-"""Diagnostics: options, notification states and the Companion devices, without the text of the notifications."""
+"""Diagnostics: options, notification states and the Companion devices, without the text of the notifications.
+
+Device names stay: they tell which phone fails. Error texts go: they are free-form and could quote the payload.
+"""
 
 from __future__ import annotations
 
@@ -11,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from .devices import list_devices
 from .manager import NotifyLaterConfigEntry
 
-TO_REDACT = {"title", "message"}
+TO_REDACT = {"title", "message", "error"}
 
 
 async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: NotifyLaterConfigEntry) -> dict[str, Any]:
