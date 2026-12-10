@@ -75,9 +75,7 @@ rules:
   devices:
     status: exempt
     comment: The integration creates no devices. The phones belong to mobile_app.
-  diagnostics:
-    status: todo
-    comment: No diagnostics platform yet.
+  diagnostics: done
   discovery:
     status: exempt
     comment: There is nothing to discover.
@@ -121,9 +119,7 @@ rules:
     status: exempt
     comment: The integration has no entities.
   exception-translations: done
-  icon-translations:
-    status: todo
-    comment: The actions have no icons.json yet.
+  icon-translations: done
   reconfiguration-flow:
     status: exempt
     comment: The config flow stores no data. All settings are in the options flow.
