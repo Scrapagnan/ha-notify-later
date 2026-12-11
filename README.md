@@ -342,6 +342,18 @@ To add a language, copy both `en.json` files and translate them, keeping the sam
 
 `tests/test_translations.py` fails if a file has missing or extra keys.
 
+## Quality scale
+
+Notify Later meets every rule of the Home Assistant
+[Integration Quality Scale](https://contributors.home-assistant.io/core/quality-scale/), from Bronze
+to Platinum. A rule is either done or exempt because it does not apply. For example, the integration has no
+entities or devices of its own, polls nothing and needs no login.
+[`quality_scale.yaml`](custom_components/notify_later/quality_scale.yaml) gives the status of each rule and the
+reason for each exemption.
+
+`manifest.json` claims no tier and has no `quality_scale` key: the manifest docs reserve its `custom` value for
+special cases.
+
 ## Development
 
 - Backend tests: `docker build -f Dockerfile.test -t notify-later-test . && docker run --rm -v "$PWD:/app" notify-later-test python -m pytest`
