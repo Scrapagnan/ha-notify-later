@@ -11,21 +11,13 @@ rules:
   config-flow: done
   config-flow-test-coverage: done
   dependency-transparency: done
-  docs-actions:
-    status: todo
-    comment: The README lists the actions. Check it against the rule.
+  docs-actions: done
   docs-conditions:
     status: exempt
     comment: The integration provides no conditions.
-  docs-high-level-description:
-    status: todo
-    comment: The README needs a section that follows the docs rules.
-  docs-installation-instructions:
-    status: todo
-    comment: The README has installation steps. Check them against the rule.
-  docs-removal-instructions:
-    status: todo
-    comment: The README has no removal instructions yet.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
   docs-triggers:
     status: exempt
     comment: The integration provides no triggers.
@@ -50,12 +42,8 @@ rules:
   # Silver
   action-exceptions: done
   config-entry-unloading: done
-  docs-configuration-parameters:
-    status: todo
-    comment: The README lists the options. Check it against the rule.
-  docs-installation-parameters:
-    status: todo
-    comment: The config flow asks for nothing. The README should say so.
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
   entity-unavailable:
     status: exempt
     comment: The integration has no entities.
@@ -82,27 +70,13 @@ rules:
   discovery-update-info:
     status: exempt
     comment: There is nothing to discover.
-  docs-data-update:
-    status: todo
-    comment: Not documented yet.
-  docs-examples:
-    status: todo
-    comment: Not documented yet.
-  docs-known-limitations:
-    status: todo
-    comment: The README has platform limits. Check them against the rule.
-  docs-supported-devices:
-    status: todo
-    comment: Not documented yet.
-  docs-supported-functions:
-    status: todo
-    comment: Not documented yet.
-  docs-troubleshooting:
-    status: todo
-    comment: Not documented yet.
-  docs-use-cases:
-    status: todo
-    comment: Not documented yet.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
   dynamic-devices:
     status: exempt
     comment: The integration creates no devices.

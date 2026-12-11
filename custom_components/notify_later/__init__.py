@@ -18,6 +18,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.start import async_at_started
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util.hass_dict import HassKey
 
@@ -34,6 +35,8 @@ from .const import (
     PANEL_URL,
     SIGNAL_CHANGED,
     STATIC_URL,
+    STORAGE_KEY,
+    STORAGE_VERSION,
 )
 from .devices import MOBILE_APP, device_id_for_registration
 from .manager import Manager, NotifyLaterConfigEntry, loaded_manager
@@ -182,3 +185,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: NotifyLaterConfigEntry)
     frontend.async_remove_panel(hass, ACK_PANEL_URL)
     await entry.runtime_data.async_stop()
     return True
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: NotifyLaterConfigEntry) -> None:
+    """Delete the stored notifications: added again later, the integration must not send stale ones."""
+    await Store(hass, STORAGE_VERSION, STORAGE_KEY).async_remove()
