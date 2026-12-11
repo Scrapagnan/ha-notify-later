@@ -1,8 +1,8 @@
 from datetime import timedelta
 
 from homeassistant.components.diagnostics import REDACTED
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
-from pytest_homeassistant_custom_component.components.diagnostics import get_diagnostics_for_config_entry
+from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.components.diagnostics import get_diagnostics_for_config_entry
 
 from .conftest import add_phone, in_minutes, setup_integration
 

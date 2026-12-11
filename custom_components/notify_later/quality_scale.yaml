@@ -109,6 +109,4 @@ rules:
   inject-websession:
     status: exempt
     comment: The integration makes no HTTP requests.
-  strict-typing:
-    status: todo
-    comment: The code is not checked with mypy in strict mode yet.
+  strict-typing: done

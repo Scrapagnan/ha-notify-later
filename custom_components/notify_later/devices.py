@@ -7,6 +7,7 @@ independent of mobile_app's own (heavy) imports.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -24,7 +25,7 @@ class Device:
     service: str  # legacy notify action, without the "notify." domain
     push: bool  # the action exists: mobile_app registers it only for push-capable registrations
 
-    def as_dict(self) -> dict:
+    def as_dict(self) -> dict[str, Any]:
         return {"id": self.id, "name": self.name, "platform": self.platform, "push": self.push}
 
 
@@ -38,7 +39,7 @@ def _service(entry: ConfigEntry) -> str:
     return slugify(f"{MOBILE_APP}_{entry.data.get('device_name', '')}")
 
 
-def _device(hass: HomeAssistant, entry: ConfigEntry, dev: dr.DeviceEntry) -> Device:
+def _device(hass: HomeAssistant, entry: ConfigEntry, dev: dr.BaseDeviceEntry) -> Device:
     service = _service(entry)
     return Device(
         id=dev.id,
