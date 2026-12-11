@@ -8,7 +8,7 @@ import secrets
 import uuid
 from collections.abc import Coroutine
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, TypedDict
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -26,6 +26,30 @@ _LOGGER = logging.getLogger(__name__)
 STOP_TIMEOUT = 30  # seconds an unload waits for sends in flight
 
 type NotifyLaterConfigEntry = ConfigEntry[Manager]
+
+
+class Recipient(TypedDict):
+    key: str
+    name: str
+    platform: str
+    state: str
+    error: str | None
+    updated_at: str
+
+
+class Notification(TypedDict):
+    id: str
+    title: str
+    message: str
+    created_at: str
+    scheduled_at: str
+    sent_at: str | None
+    status: str
+    recipients: dict[str, Recipient]  # device id -> recipient
+
+
+class StoredData(TypedDict):
+    notifications: dict[str, Notification]
 
 
 def loaded_manager(hass: HomeAssistant) -> Manager | None:
@@ -59,7 +83,7 @@ def ack_path(notification_id: str, key: str) -> str:
     return f"/notify-later-ack/{notification_id}/{key}"
 
 
-def build_payload(n: dict, device_id: str, platform: str, ios_volume: float) -> dict[str, Any]:
+def build_payload(n: Notification, device_id: str, platform: str, ios_volume: float) -> dict[str, Any]:
     """Data for notify.mobile_app_<device>: always critical, no action buttons, tap opens the ack page."""
     tap = ack_path(n["id"], n["recipients"][device_id]["key"])
     data: dict[str, Any] = {"tag": TAG_PREFIX + n["id"]}
@@ -79,7 +103,7 @@ def build_payload(n: dict, device_id: str, platform: str, ios_volume: float) -> 
     return payload
 
 
-def clear_payload(n: dict) -> dict[str, Any]:
+def clear_payload(n: Notification) -> dict[str, Any]:
     # The tag is mandatory: without it Android shows a notification reading "clear_notification".
     return {"message": "clear_notification", "data": {"tag": TAG_PREFIX + n["id"], "priority": "high", "ttl": 0}}
 
@@ -89,17 +113,17 @@ class Manager:
         self.hass = hass
         self.history_days = history_days
         self.ios_volume = ios_volume
-        self._store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-        self.notifications: dict[str, dict] = {}
+        self._store: Store[StoredData] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+        self.notifications: dict[str, Notification] = {}
         self._timers: dict[str, CALLBACK_TYPE] = {}
         # Sends and clears awaiting notify actions: async_stop lets them record their results before the last save.
-        self._busy: set[asyncio.Task] = set()
+        self._busy: set[asyncio.Task[Any]] = set()
         self._stopped = False
         self._started = False  # before HA starts, mobile_app may not have registered its notify actions yet
 
     async def async_load(self) -> None:
-        data = await self._store.async_load() or {}
-        self.notifications = data.get("notifications", {})
+        data = await self._store.async_load()
+        self.notifications = data["notifications"] if data else {}
 
     @callback
     def start(self) -> None:
@@ -108,7 +132,7 @@ class Manager:
         for n in list(self.notifications.values()):
             if n["status"] != SCHEDULED or n["id"] in self._timers:  # scheduled after setup: already armed
                 continue
-            if dt_util.parse_datetime(n["scheduled_at"]) <= now:
+            if datetime.fromisoformat(n["scheduled_at"]) <= now:
                 self.hass.async_create_task(self.async_send(n["id"]), eager_start=True)
             else:
                 self._arm(n)
@@ -139,7 +163,7 @@ class Manager:
         task.add_done_callback(self._busy.discard)
         return await task
 
-    def _data(self) -> dict[str, Any]:
+    def _data(self) -> StoredData:
         return {"notifications": self.notifications}
 
     @callback
@@ -150,14 +174,14 @@ class Manager:
         async_dispatcher_send(self.hass, SIGNAL_CHANGED, self)
 
     @callback
-    def _arm(self, n: dict) -> None:
+    def _arm(self, n: Notification) -> None:
         nid = n["id"]
 
         async def _fire(_now: datetime) -> None:
             self._timers.pop(nid, None)
             await self.async_send(nid)
 
-        self._timers[nid] = async_track_point_in_utc_time(self.hass, _fire, dt_util.parse_datetime(n["scheduled_at"]))
+        self._timers[nid] = async_track_point_in_utc_time(self.hass, _fire, datetime.fromisoformat(n["scheduled_at"]))
 
     # --- public API (websocket and services) -------------------------------------------------------------------
 
@@ -178,7 +202,7 @@ class Manager:
                 raise _err("unknown_device", device_id=device_id)
             devices.append(device)
         nid = uuid.uuid4().hex[:12]
-        n = {
+        n: Notification = {
             "id": nid,
             "title": title,
             "message": message,
@@ -203,7 +227,7 @@ class Manager:
         self._changed()
         return nid
 
-    def _get(self, nid: str) -> dict:
+    def _get(self, nid: str) -> Notification:
         if (n := self.notifications.get(nid)) is None:
             raise _err("not_found")
         return n
@@ -229,7 +253,7 @@ class Manager:
         n["status"] = SENT
         n["sent_at"] = _now()
 
-        async def _one(device_id: str, r: dict) -> None:
+        async def _one(device_id: str, r: Recipient) -> None:
             device = get_device(self.hass, device_id)
             try:
                 if device is None:
@@ -258,7 +282,7 @@ class Manager:
             raise _err("not_sent")
         targets = [(d, r) for d, r in n["recipients"].items() if r["state"] == SENT]
 
-        async def _one(device_id: str, r: dict) -> bool:
+        async def _one(device_id: str, r: Recipient) -> bool:
             device = get_device(self.hass, device_id)
             try:
                 if device is None:
@@ -283,8 +307,8 @@ class Manager:
     def ack(self, nid: str, key: str) -> dict[str, Any]:
         """Tap on the notification: the key in the link proves which recipient opened it."""
         n = self.notifications.get(nid)
-        recipient = None
-        for r in (n or {}).get("recipients", {}).values():
+        recipient: Recipient | None = None
+        for r in n["recipients"].values() if n else ():
             if secrets.compare_digest(r["key"], key):
                 recipient = r
         if n is None or recipient is None:
@@ -300,7 +324,7 @@ class Manager:
         if not tag.startswith(TAG_PREFIX) or device_id is None:
             return
         n = self.notifications.get(tag.removeprefix(TAG_PREFIX))
-        r = n and n["recipients"].get(device_id)
+        r = n["recipients"].get(device_id) if n else None
         if r and r["state"] == SENT:
             self._set(r, DISMISSED)
             self._changed()
@@ -311,7 +335,7 @@ class Manager:
         old = [
             nid
             for nid, n in self.notifications.items()
-            if n["status"] == SENT and dt_util.parse_datetime(n["sent_at"]) < limit
+            if n["status"] == SENT and n["sent_at"] and datetime.fromisoformat(n["sent_at"]) < limit
         ]
         for nid in old:
             del self.notifications[nid]
@@ -342,7 +366,7 @@ class Manager:
             if n["status"] == SCHEDULED:
                 for device_id, r in n["recipients"].items():
                     targets[device_id] = (r["name"], targets.get(device_id, ("", 0))[1] + 1)
-        unreachable = set()
+        unreachable: set[str] = set()
         for device_id, (name, count) in targets.items():
             device = get_device(self.hass, device_id)
             if device is not None and device.push:
@@ -367,11 +391,11 @@ class Manager:
                 ir.async_delete_issue(self.hass, DOMAIN, issue_id)
 
     @callback
-    def snapshot(self) -> list[dict]:
+    def snapshot(self) -> list[dict[str, Any]]:
         """Notifications for the admin panel, newest first, without the ack keys."""
-        out = []
+        out: list[dict[str, Any]] = []
         for n in sorted(self.notifications.values(), key=lambda n: n["scheduled_at"], reverse=True):
-            item = {k: v for k, v in n.items() if k != "recipients"}
+            item: dict[str, Any] = {k: v for k, v in n.items() if k != "recipients"}
             item["recipients"] = [
                 {"device_id": d, **{k: v for k, v in r.items() if k != "key"}} for d, r in n["recipients"].items()
             ]
@@ -379,7 +403,7 @@ class Manager:
         return out
 
     @staticmethod
-    def _set(r: dict, state: str, error: str | None = None) -> None:
+    def _set(r: Recipient, state: str, error: str | None = None) -> None:
         r["state"] = state
         r["error"] = error
         r["updated_at"] = _now()

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
-import voluptuous as vol
+import probatio as vol
 from homeassistant.components import websocket_api
+from homeassistant.components.websocket_api import ActiveConnection
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -24,7 +25,7 @@ MESSAGE = vol.All(str, vol.Strip, vol.Length(min=1, max=MAX_MESSAGE))
 DELAY = vol.All(int, vol.Range(min=1, max=MAX_DELAY_DAYS * 86400))
 
 
-def parse_when(at: str | None, delay: int | timedelta | None):
+def parse_when(at: str | None, delay: int | timedelta | None) -> datetime:
     """Absolute time (a naive time is HA local time) or delay from now. Exactly one must be given."""
     if (at is None) == (delay is None):
         raise vol.Invalid("give exactly one of 'at' and 'delay'")
@@ -38,7 +39,7 @@ def parse_when(at: str | None, delay: int | timedelta | None):
     return when
 
 
-def _manager(hass: HomeAssistant, connection, msg) -> Manager | None:
+def _manager(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> Manager | None:
     manager = loaded_manager(hass)
     if manager is None:
         connection.send_error(msg["id"], "not_loaded", "Notify Later is not loaded")
@@ -58,14 +59,14 @@ def async_register(hass: HomeAssistant) -> None:
 @websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/devices"})
 @callback
-def ws_devices(hass, connection, msg) -> None:
+def ws_devices(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     connection.send_result(msg["id"], [d.as_dict() for d in list_devices(hass)])
 
 
 @websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/list"})
 @callback
-def ws_list(hass, connection, msg) -> None:
+def ws_list(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     if manager := _manager(hass, connection, msg):
         connection.send_result(msg["id"], manager.snapshot())
 
@@ -73,7 +74,7 @@ def ws_list(hass, connection, msg) -> None:
 @websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/subscribe"})
 @callback
-def ws_subscribe(hass, connection, msg) -> None:
+def ws_subscribe(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     """Full state now and after every change: devices and notifications are small, so no diffs."""
     if not (manager := _manager(hass, connection, msg)):
         return
@@ -102,7 +103,7 @@ def ws_subscribe(hass, connection, msg) -> None:
     }
 )
 @callback
-def ws_schedule(hass, connection, msg) -> None:
+def ws_schedule(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     if not (manager := _manager(hass, connection, msg)):
         return
     try:
@@ -119,7 +120,7 @@ def ws_schedule(hass, connection, msg) -> None:
 @websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/cancel", vol.Required("notification_id"): ID})
 @callback
-def ws_cancel(hass, connection, msg) -> None:
+def ws_cancel(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     if not (manager := _manager(hass, connection, msg)):
         return
     try:
@@ -133,7 +134,7 @@ def ws_cancel(hass, connection, msg) -> None:
 @websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/clear", vol.Required("notification_id"): ID})
 @websocket_api.async_response
-async def ws_clear(hass, connection, msg) -> None:
+async def ws_clear(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     if not (manager := _manager(hass, connection, msg)):
         return
     try:
@@ -148,7 +149,7 @@ async def ws_clear(hass, connection, msg) -> None:
     {vol.Required("type"): f"{DOMAIN}/ack", vol.Required("notification_id"): ID, vol.Required("key"): KEY}
 )
 @callback
-def ws_ack(hass, connection, msg) -> None:
+def ws_ack(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     if not (manager := _manager(hass, connection, msg)):
         return
     try:

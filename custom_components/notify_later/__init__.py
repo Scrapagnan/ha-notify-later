@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import hashlib
-from datetime import timedelta
+from collections.abc import Mapping
+from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Any
 
-import voluptuous as vol
+import probatio as vol
 from homeassistant.components import frontend
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.panel_custom import async_register_panel
@@ -131,16 +133,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: NotifyLaterConfigEntry) 
     )
 
     @callback
-    def _devices_changed(_event: Event | None = None) -> None:
+    def _devices_changed(_event: Event[Any]) -> None:
         manager.sync_issues()
         async_dispatcher_send(hass, SIGNAL_CHANGED, manager)
 
     @callback
-    def _is_mobile_app_device(event_data) -> bool:
+    def _is_mobile_app_device(event_data: dr.EventDeviceRegistryUpdatedData) -> bool:
         if event_data["action"] == "remove":
             return True  # the removed device can no longer be inspected; refreshing costs little
         device = dr.async_get(hass).async_get(event_data["device_id"])
-        return bool(device and device.config_entry_id) and any(
+        return device is not None and any(
             e.entry_id == device.config_entry_id for e in hass.config_entries.async_entries(MOBILE_APP)
         )
 
@@ -159,15 +161,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: NotifyLaterConfigEntry) 
 
     # A device can receive pushes once mobile_app registers its notify action: that is the "push" flag.
     @callback
-    def _is_notify(event_data) -> bool:
-        return event_data["domain"] == "notify"
+    def _is_notify(event_data: Mapping[str, Any]) -> bool:
+        return bool(event_data["domain"] == "notify")
 
     for event_type in (EVENT_SERVICE_REGISTERED, EVENT_SERVICE_REMOVED):
         entry.async_on_unload(hass.bus.async_listen(event_type, _devices_changed, event_filter=_is_notify))
     entry.async_on_unload(hass.bus.async_listen("mobile_app_notification_cleared", _cleared))
 
     @callback
-    def _purge(_now) -> None:
+    def _purge(_now: datetime) -> None:
         manager.purge()
 
     @callback

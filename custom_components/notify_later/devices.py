@@ -38,7 +38,7 @@ def _service(entry: ConfigEntry) -> str:
     return slugify(f"{MOBILE_APP}_{entry.data.get('device_name', '')}")
 
 
-def _device(hass: HomeAssistant, entry: ConfigEntry, dev: dr.DeviceEntry) -> Device:
+def _device(hass: HomeAssistant, entry: ConfigEntry, dev: dr.BaseDeviceEntry) -> Device:
     service = _service(entry)
     return Device(
         id=dev.id,
