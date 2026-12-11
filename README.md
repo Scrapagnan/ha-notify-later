@@ -69,7 +69,7 @@ registration, mobile_app entry disabled) is listed but cannot be selected.
   | Opened | Tapped on the device. |
   | Dismissed | Swiped away (Android only). |
   | Removed remotely | Removed from the device by "Remove" or `notify_later.clear`. |
-  | Failed | Not sent: the device was removed or cannot receive pushes. The reason is shown. |
+  | Failed | Not sent: the device was removed, cannot receive pushes, or its notify action raised an error. The reason is shown. |
 
 - **Repair issues** for scheduled notifications whose device was removed or lost push.
 - **Diagnostics** (Settings → Devices & services → Notify Later → ⋮ → Download diagnostics): options, counts per
@@ -143,13 +143,14 @@ The actions fail with a message, so an automation step stops there unless it has
 | Error | When |
 |---|---|
 | Give either a time or a delay, exactly one of the two. | `schedule` with both or neither. |
-| The time must be in the future. / The time must be within one year. | `schedule` with a time outside that range. |
-| Select at least one device. / Device … is not a Companion app device. | `schedule` with a wrong `device_id`. |
-| Notification not found. | Unknown `notification_id`, or deleted by the history limit. |
+| The time must be in the future. / The time must be within one year. | `schedule` with an `at` outside that range. |
+| Device … is not a Companion app device. | `schedule` with a `device_id` that is not a Companion app device. |
+| Notification not found. | Unknown `notification_id`, already cancelled, or deleted by the history limit. |
 | Only scheduled notifications can be cancelled. | `cancel` after the notification was sent. |
 | Only sent notifications can be removed from devices. | `clear` before the notification was sent. |
 | The notification could not be removed from any device. | `clear` where every device failed (removed or no push). |
 | Notify Later is not set up. | The integration is not loaded. |
+| Home Assistant's validation message | Invalid data: no devices or more than 50, title or message too long, empty message, `delay` over 366 days, malformed `notification_id`. |
 
 ## Examples
 
@@ -204,20 +205,28 @@ automation:
         data: {value: ""}
 ```
 
-Wake-up on a fixed date, then remove it from the phones from a dashboard button script:
+Wake-up on a fixed date, from a script that keeps the id in `input_text.wake_up`:
 
 ```yaml
-action: notify_later.schedule
-data:
-  device_id: 8c1f2d9e0a7b4c3d5e6f708192a3b4c5
-  title: Wake up
-  message: Flight at 09:40.
-  at: "2026-12-24 06:00:00"
-response_variable: scheduled
-# later:
+sequence:
+  - action: notify_later.schedule
+    data:
+      device_id: 8c1f2d9e0a7b4c3d5e6f708192a3b4c5
+      title: Wake up
+      message: Flight at 09:40.
+      at: "2026-12-24 06:00:00"
+    response_variable: scheduled
+  - action: input_text.set_value
+    target: {entity_id: input_text.wake_up}
+    data: {value: "{{ scheduled.id }}"}
+```
+
+Then, from a dashboard button or another script, remove it from the phones that still show it:
+
+```yaml
 action: notify_later.clear
 data:
-  notification_id: "{{ scheduled.id }}"
+  notification_id: "{{ states('input_text.wake_up') }}"
 ```
 
 ## How it works
@@ -259,7 +268,7 @@ authorizes it.
 | Dismissed (swipe away) | ✅ `mobile_app_notification_cleared` event | ❌ the app ignores dismissals: shown as "delivered, status unknown" |
 | Remove from devices | ✅ `clear_notification` with the tag | ⚠️ may fail if the app has not been used recently ([home-assistant/iOS#4304](https://github.com/home-assistant/iOS/issues/4304)); only the latest critical alert with a tag is removed |
 | Sound in silent mode | depends on the device's channel settings | ✅ critical alerts (if allowed for the app) |
-| Failed | only when the device has no push or no longer exists | same |
+| Failed | when the device has no push, no longer exists, or its notify action raises an error | same |
 
 - **"Failed" is incomplete.** mobile_app's notify actions log push relay errors (rate limit, expired token) instead
   of raising them. Notify Later cannot see those errors, so such a notification still shows as **sent**. Check the
@@ -275,7 +284,7 @@ authorizes it.
 ## Troubleshooting
 
 **A device is not in the list.** Only Companion app devices are listed. Check that the device appears under
-Settings → Devices & services → Mobile App and that its entry is enabled. A device added a moment ago shows up
+Settings → Devices & services → Mobile App. A device added a moment ago shows up
 without a restart; reload the page if it does not.
 
 **A device is greyed out ("no push"), or a repair issue says it cannot receive notifications.** Its
@@ -289,8 +298,8 @@ Notifications → Home Assistant → Critical Alerts. Check that the iOS critica
 **The notification is silent on Android.** The sound follows the app's notification channel: in Android's settings
 for the Home Assistant app, check the channel's sound and whether it may override Do Not Disturb.
 
-**Status "failed".** The reason is shown under the status: the device was removed or could not receive pushes
-when the notification came due.
+**Status "failed".** The reason is shown under the status: the device was removed, could not receive pushes, or
+its notify action raised an error when the notification came due.
 
 **Status "sent" but nothing arrived.** The push relay refused it (often the daily rate limit, or an expired token
 after a reinstall). Look in Settings → System → Logs for errors from `mobile_app`.
@@ -310,7 +319,8 @@ an [issue](https://github.com/Scrapagnan/ha-notify-later/issues). Titles and mes
 ## Removal
 
 1. **Settings → Devices & services → Notify Later → ⋮ → Delete.**
-   - The Notify Later page and the actions go away.
+   - The Notify Later page goes away. The actions stay until the restart in step 3 and fail with "Notify Later is not
+     set up."
    - Scheduled notifications are deleted and will **not** be sent, not even if you add the integration again.
    - The history and the file `.storage/notify_later.data` are deleted. Its repair issues are removed.
    - Notifications already shown on the phones stay there until dismissed.
