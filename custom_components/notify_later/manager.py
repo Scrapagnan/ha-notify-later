@@ -123,7 +123,7 @@ class Manager:
 
     async def async_load(self) -> None:
         data = await self._store.async_load()
-        self.notifications = data["notifications"] if data else {}
+        self.notifications = data.get("notifications", {}) if data else {}
 
     @callback
     def start(self) -> None:

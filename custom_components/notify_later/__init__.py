@@ -147,7 +147,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: NotifyLaterConfigEntry) 
         )
 
     @callback
-    def _cleared(event: Event) -> None:
+    def _cleared(event: Event[dict[str, Any]]) -> None:
         # Android only. The app adds its registration id as device_id; core's fire_event webhook adds nothing.
         registration = event.data.get("device_id")
         device_id = device_id_for_registration(hass, registration) if isinstance(registration, str) else None
