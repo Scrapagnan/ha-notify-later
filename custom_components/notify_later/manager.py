@@ -13,6 +13,7 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.storage import Store
@@ -94,6 +95,7 @@ class Manager:
         # Sends and clears awaiting notify actions: async_stop lets them record their results before the last save.
         self._busy: set[asyncio.Task] = set()
         self._stopped = False
+        self._started = False  # before HA starts, mobile_app may not have registered its notify actions yet
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
@@ -104,18 +106,24 @@ class Manager:
         """Arm every pending notification; send right away those that came due while HA was down."""
         now = dt_util.utcnow()
         for n in list(self.notifications.values()):
-            if n["status"] != SCHEDULED:
+            if n["status"] != SCHEDULED or n["id"] in self._timers:  # scheduled after setup: already armed
                 continue
             if dt_util.parse_datetime(n["scheduled_at"]) <= now:
                 self.hass.async_create_task(self.async_send(n["id"]), eager_start=True)
             else:
                 self._arm(n)
         self.purge()
+        self._started = True
+        self.sync_issues()
 
     async def async_stop(self) -> None:
         for unsub in self._timers.values():
             unsub()
         self._timers.clear()
+        self._started = False
+        for domain, issue_id in list(ir.async_get(self.hass).issues):
+            if domain == DOMAIN:
+                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
         if self._busy:
             # ponytail: bounded wait, a notify action hung past it finishes on its own and its result is not saved.
             await asyncio.wait(self._busy, timeout=STOP_TIMEOUT)
@@ -138,6 +146,7 @@ class Manager:
     def _changed(self) -> None:
         if not self._stopped:
             self._store.async_delay_save(self._data, 1)
+        self.sync_issues()
         async_dispatcher_send(self.hass, SIGNAL_CHANGED, self)
 
     @callback
@@ -308,6 +317,54 @@ class Manager:
             del self.notifications[nid]
         if old:
             self._changed()
+
+    @callback
+    def drop_device(self, device_id: str) -> None:
+        """Remove a device from every scheduled notification; cancel those left with no recipients."""
+        changed = False
+        for nid, n in list(self.notifications.items()):
+            if n["status"] == SCHEDULED and n["recipients"].pop(device_id, None) is not None:
+                changed = True
+                if not n["recipients"]:
+                    if unsub := self._timers.pop(nid, None):
+                        unsub()
+                    del self.notifications[nid]
+        if changed:
+            self._changed()
+
+    @callback
+    def sync_issues(self) -> None:
+        """One repair issue per device that scheduled notifications target but that cannot receive them."""
+        if not self._started:
+            return
+        targets: dict[str, tuple[str, int]] = {}  # device id -> (name, scheduled notifications)
+        for n in self.notifications.values():
+            if n["status"] == SCHEDULED:
+                for device_id, r in n["recipients"].items():
+                    targets[device_id] = (r["name"], targets.get(device_id, ("", 0))[1] + 1)
+        unreachable = set()
+        for device_id, (name, count) in targets.items():
+            device = get_device(self.hass, device_id)
+            if device is not None and device.push:
+                continue
+            placeholders = {"device": device.name if device else name, "count": str(count)}
+            if device is not None:
+                placeholders["service"] = f"notify.{device.service}"
+            issue_id = f"unreachable_{device_id}"
+            unreachable.add(issue_id)
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue_id,
+                data={"device_id": device_id},
+                is_fixable=True,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key="device_removed" if device is None else "no_push",
+                translation_placeholders=placeholders,
+            )
+        for domain, issue_id in list(ir.async_get(self.hass).issues):
+            if domain == DOMAIN and issue_id not in unreachable:
+                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
 
     @callback
     def snapshot(self) -> list[dict]:

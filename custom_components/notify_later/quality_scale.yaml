@@ -123,9 +123,7 @@ rules:
   reconfiguration-flow:
     status: exempt
     comment: The config flow stores no data. All settings are in the options flow.
-  repair-issues:
-    status: todo
-    comment: No repair issues are raised yet.
+  repair-issues: done
   stale-devices:
     status: exempt
     comment: The integration creates no devices.

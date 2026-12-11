@@ -63,6 +63,30 @@
       "message": "Indica un orario oppure un ritardo, esattamente uno dei due."
     }
   },
+  "issues": {
+    "device_removed": {
+      "title": "{device} non esiste più",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Rimuovi {device} dalle notifiche programmate",
+            "description": "{device} è stato rimosso da Home Assistant, ma è ancora destinatario di notifiche programmate ({count}). Per questo dispositivo fallirebbero.\n\nConferma per rimuovere {device} dai destinatari. Le notifiche rimaste senza destinatari vengono annullate."
+          }
+        }
+      }
+    },
+    "no_push": {
+      "title": "{device} non può ricevere notifiche",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Rimuovi {device} dalle notifiche programmate",
+            "description": "{device} è destinatario di notifiche programmate ({count}), ma l'azione {service} non esiste: l'app Companion potrebbe essere disconnessa o reinstallata, oppure la sua integrazione mobile_app disattivata. Accedi di nuovo nell'app, o attiva l'integrazione, per risolvere.\n\nOppure conferma per rimuovere {device} dai destinatari. Le notifiche rimaste senza destinatari vengono annullate."
+          }
+        }
+      }
+    }
+  },
   "services": {
     "schedule": {
       "name": "Programma notifica",

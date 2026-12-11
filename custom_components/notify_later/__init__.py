@@ -129,6 +129,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: NotifyLaterConfigEntry) 
 
     @callback
     def _devices_changed(_event: Event | None = None) -> None:
+        manager.sync_issues()
         async_dispatcher_send(hass, SIGNAL_CHANGED, manager)
 
     @callback
