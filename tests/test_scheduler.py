@@ -178,6 +178,20 @@ async def test_persisted_and_reloaded(hass, hass_storage):
     assert entry.runtime_data.notifications[nid]["title"] == "T"
 
 
+async def test_remove_entry_deletes_stored_data(hass, hass_storage):
+    """Removing the integration deletes its notifications: added again, it sends nothing stale."""
+    phone, calls = add_phone(hass, "Pixel")
+    entry = await setup_integration(hass)
+    entry.runtime_data.schedule([phone.id], "T", "x", in_minutes(30))
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert STORAGE_KEY not in hass_storage
+    entry = await setup_integration(hass)
+    assert entry.runtime_data.notifications == {}
+    assert calls == []
+
+
 async def test_unload_waits_for_send_in_flight(hass, hass_storage, freezer):
     """An unload during a send saves the send's result, not the half-done state."""
     phone, _ = add_phone(hass, "Pixel", push=False)
