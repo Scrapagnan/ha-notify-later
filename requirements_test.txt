@@ -1,5 +1,5 @@
-pytest-homeassistant-custom-component==0.13.375
-home-assistant-frontend==20260930.5
+pytest-homeassistant==2026.12.2
+home-assistant-frontend==20261125.5
 ruff
 pytest-cov==7.1.0
 mypy==2.4.1
