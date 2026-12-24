@@ -1,10 +1,30 @@
 from datetime import timedelta
 
+import pytest
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import MockConfigEntry, async_mock_service
 
 from custom_components.notify_later.const import DOMAIN
+
+
+@pytest.fixture(autouse=True, scope="session")
+def mock_bluetooth_adapters():
+    """Replace the plugin's autouse mock: it patches habluetooth internals, which this integration never uses."""
+
+
+@pytest.fixture(autouse=True)
+def no_deprecated_ha_api(caplog):
+    """Home Assistant only logs a custom integration's use of a deprecated API: make it a failure."""
+    yield
+    # Fixtures run integration code too, and HA reports each call site only once: read the setup phase as well.
+    messages = [r.getMessage() for when in ("setup", "call") for r in caplog.get_records(when)]
+    reports = [
+        m
+        for m in messages
+        if "Detected that custom integration" in m or ("The deprecated " in m and f"from {DOMAIN}" in m)
+    ]
+    assert not reports, reports
 
 
 def add_phone(hass, name: str, apple: bool = False, push: bool = True):

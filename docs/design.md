@@ -171,7 +171,7 @@ data:
 | sent → dismissed | Android: evento `mobile_app_notification_cleared` con `tag` = `notify_later_<id>` |
 | sent → cleared_remotely | "Rimuovi dai dispositivi": `message: clear_notification` + `data.tag` (+ `priority: high`, `ttl: 0` per Android) |
 
-- Corrispondenza del device nell'evento cleared: il `device_id` dell'evento è l'id di registrazione dell'app, non quello del device registry (A2 `IntegrationRepositoryImpl.kt` L316-325). Lo risolvo con `async_get_device(identifiers={("mobile_app", event.data["device_id"])})`.
+- Corrispondenza del device nell'evento cleared: il `device_id` dell'evento è l'id di registrazione dell'app, non quello del device registry (A2 `IntegrationRepositoryImpl.kt` L316-325). Lo risolvo con `async_get_devices(identifiers={("mobile_app", event.data["device_id"])})`.
 - L'evento non scatta al tocco né dopo `clear_notification` (A1 `cleared.md`, Android `deleteIntent`). Quindi `dismissed` = solo swipe o "Cancella tutto".
 - iOS: dismiss ignorato (I1 L373-377) e nessun evento al tocco (I1 `HAAPI.swift` L989-992). La UI mostra `sent` come "consegnata, stato sconosciuto".
 - "Rimuovi dai dispositivi" vale per i destinatari in stato `sent`. Su iOS può fallire se l'app non è stata usata di recente (A1 L162, I2): avviso in UI e README.

@@ -61,7 +61,7 @@ async def test_fix_flow_drops_the_device(hass):
     alone = manager.schedule([ghost.id], "T", "M", in_minutes(6))
 
     flows = repairs_flow_manager(hass)
-    result = await flows.async_init(DOMAIN, data={"issue_id": f"unreachable_{ghost.id}"})
+    result = await flows.async_init(DOMAIN, context={"issue_id": f"unreachable_{ghost.id}"})
     assert result["step_id"] == "confirm"
     result = await flows.async_configure(result["flow_id"], {})
     assert result["type"] == "create_entry"
@@ -94,7 +94,7 @@ async def test_fix_flow_keeps_a_device_that_came_back(hass):
     nid = manager.schedule([ghost.id], "T", "M", in_minutes(5))
 
     flows = repairs_flow_manager(hass)
-    result = await flows.async_init(DOMAIN, data={"issue_id": f"unreachable_{ghost.id}"})
+    result = await flows.async_init(DOMAIN, context={"issue_id": f"unreachable_{ghost.id}"})
     async_mock_service(hass, "notify", "mobile_app_ghost")  # the app logs in while the dialog is open
     await hass.async_block_till_done()
     result = await flows.async_configure(result["flow_id"], {})

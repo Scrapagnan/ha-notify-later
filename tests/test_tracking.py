@@ -6,7 +6,7 @@ from datetime import timedelta
 import pytest
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
-from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.notify_later.const import DOMAIN
 
@@ -129,3 +129,20 @@ async def test_unload_does_not_wait_for_the_caller_of_clear(hass, sent):
     assert unload.done() and unload.result()
     resume.set()
     await script
+
+
+async def test_cleared_event_ignores_a_foreign_device_with_the_same_identifier(hass, freezer):
+    other = MockConfigEntry(domain="other")
+    other.add_to_hass(hass)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=other.entry_id, identifiers={("mobile_app", "reg-pixel")}, name="Other"
+    )
+    pixel, _ = add_phone(hass, "Pixel")
+    manager = (await setup_integration(hass)).runtime_data
+    nid = manager.schedule([pixel.id], "T", "M", in_minutes(1))
+    freezer.tick(timedelta(minutes=2))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    hass.bus.async_fire("mobile_app_notification_cleared", {"tag": f"notify_later_{nid}", "device_id": "reg-pixel"})
+    await hass.async_block_till_done()
+    assert _state(manager, nid, pixel) == "dismissed"

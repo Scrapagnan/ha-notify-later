@@ -63,11 +63,8 @@ def list_devices(hass: HomeAssistant) -> list[Device]:
 
 @callback
 def get_device(hass: HomeAssistant, device_id: str) -> Device | None:
-    dev = dr.async_get(hass).async_get(device_id)
-    if dev is None or dev.config_entry_id is None:
-        return None
-    entry = hass.config_entries.async_get_entry(dev.config_entry_id)
-    if entry is None or entry.domain != MOBILE_APP:
+    dev, entry = dr.async_get_device_and_config_entry_for_domain(hass, device_id, domain=MOBILE_APP)
+    if dev is None or entry is None:
         return None
     return _device(hass, entry, dev)
 
@@ -75,5 +72,6 @@ def get_device(hass: HomeAssistant, device_id: str) -> Device | None:
 @callback
 def device_id_for_registration(hass: HomeAssistant, registration_id: str) -> str | None:
     """Registry id of the device whose Companion app registration id is given (the device_id in app events)."""
-    dev = dr.async_get(hass).async_get_device(identifiers={(MOBILE_APP, registration_id)})
-    return dev.id if dev else None
+    # Identifiers are unique only within a config entry: keep the device that mobile_app owns.
+    devices = dr.async_get(hass).async_get_devices(identifiers={(MOBILE_APP, registration_id)})
+    return next((dev.id for dev in devices if get_device(hass, dev.id)), None)
