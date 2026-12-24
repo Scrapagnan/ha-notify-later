@@ -17,7 +17,13 @@ def mock_bluetooth_adapters():
 def no_deprecated_ha_api(caplog):
     """Home Assistant only logs a custom integration's use of a deprecated API: make it a failure."""
     yield
-    reports = [m for r in caplog.get_records("call") if "Detected that custom integration" in (m := r.getMessage())]
+    # Fixtures run integration code too, and HA reports each call site only once: read the setup phase as well.
+    messages = [r.getMessage() for when in ("setup", "call") for r in caplog.get_records(when)]
+    reports = [
+        m
+        for m in messages
+        if "Detected that custom integration" in m or ("The deprecated " in m and f"from {DOMAIN}" in m)
+    ]
     assert not reports, reports
 
 
